@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passbook | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --indigo:  #6366f1;
+            --violet:  #8b5cf6;
+            --cyan:    #22d3ee;
+            --green:   #10b981;
+            --red:     #f43f5e;
+            --amber:   #f59e0b;
+            --t1:      #f0f4ff;
+            --t2:      #94a3b8;
+            --t3:      #475569;
+            --surface: rgba(13,11,46,0.75);
+            --border:  rgba(148,163,184,0.1);
+            --border-hi: rgba(99,102,241,0.35);
+        }
+
+        html, body {
+            font-family: 'DM Sans', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background: radial-gradient(ellipse at top left, #1e1b4b 0%, #0d0b2e 45%, #020617 100%);
+            min-height: 100vh;
+            color: var(--t1);
+            overflow-x: hidden;
+        }
+
+        /* stars */
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.5) 0%,transparent 100%),
+                radial-gradient(1px 1px at 78% 9%,  rgba(255,255,255,0.4) 0%,transparent 100%),
+                radial-gradient(1px 1px at 48% 62%, rgba(255,255,255,0.3) 0%,transparent 100%),
+                radial-gradient(1px 1px at 90% 44%, rgba(255,255,255,0.4) 0%,transparent 100%),
+                radial-gradient(1px 1px at 25% 82%, rgba(255,255,255,0.3) 0%,transparent 100%),
+                radial-gradient(1px 1px at 65% 30%, rgba(255,255,255,0.35) 0%,transparent 100%);
+        }
+
+        body::after {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);
+            background-size:52px 52px;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position:sticky; top:0; z-index:100;
+            height:62px; padding:0 48px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,6,23,0.6); backdrop-filter:blur(20px);
+            border-bottom:1px solid var(--border);
+        }
+
+        .nav-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+        .nav-logo {
+            width:36px; height:36px; border-radius:10px;
+            background:linear-gradient(135deg,var(--indigo),var(--violet));
+            display:flex; align-items:center; justify-content:center;
+            font-size:17px; box-shadow:0 0 20px rgba(99,102,241,0.45);
+            animation:glow 3s ease-in-out infinite;
+        }
+        @keyframes glow { 0%,100%{box-shadow:0 0 18px rgba(99,102,241,0.4)} 50%{box-shadow:0 0 34px rgba(99,102,241,0.65)} }
+        .nav-name { font-family:'DM Serif Display',serif; font-size:19px; color:var(--t1); }
+        .nav-sub  { font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; }
+
+        .nav-right { display:flex; align-items:center; gap:10px; }
+
+        .btn-back {
+            padding:8px 18px; border-radius:9px;
+            background:transparent; border:1px solid var(--border-hi);
+            color:#a5b4fc; font-family:'DM Sans',sans-serif;
+            font-size:13px; font-weight:600; cursor:pointer;
+            text-decoration:none; transition:all 0.2s;
+        }
+        .btn-back:hover { background:rgba(99,102,241,0.1); }
+
+        .btn-logout {
+            padding:8px 18px; border-radius:9px;
+            background:transparent; border:1px solid rgba(239,68,68,0.25);
+            color:#f87171; font-family:'DM Sans',sans-serif;
+            font-size:13px; font-weight:600; cursor:pointer; transition:all 0.18s;
+        }
+        .btn-logout:hover { background:rgba(239,68,68,0.1); border-color:rgba(239,68,68,0.4); }
+
+        /* ── PAGE ── */
+        .page {
+            position:relative; z-index:1;
+            max-width:900px; margin:0 auto;
+            padding:36px 40px 80px;
+        }
+
+        /* ── PAGE HEADER ── */
+        .page-header {
+            display:flex; align-items:center;
+            justify-content:space-between;
+            margin-bottom:28px; gap:16px;
+        }
+
+        .page-title {
+            font-family:'DM Serif Display',serif;
+            font-size:32px; color:var(--t1);
+            letter-spacing:-0.3px;
+        }
+        .page-sub { font-size:13px; color:var(--t2); margin-top:3px; }
+
+        /* balance pill */
+        .balance-pill {
+            background:var(--surface);
+            border:1px solid var(--border-hi);
+            border-radius:16px; padding:16px 24px;
+            backdrop-filter:blur(20px);
+            text-align:right;
+            position:relative; overflow:hidden;
+        }
+        .balance-pill::after {
+            content:''; position:absolute;
+            bottom:0; left:0; right:0; height:2px;
+            background:linear-gradient(90deg,var(--indigo),var(--cyan));
+        }
+        .balance-pill-label {
+            font-size:11px; font-weight:700; color:var(--t3);
+            text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;
+        }
+        .balance-pill-amount {
+            font-family:'DM Serif Display',serif;
+            font-size:28px; color:#6ee7b7;
+            letter-spacing:-0.5px; line-height:1;
+        }
+
+        /* ── TRANSACTION LIST ── */
+        .tx-card {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:20px; overflow:hidden;
+            backdrop-filter:blur(16px);
+        }
+
+        .tx-card-header {
+            padding:16px 22px;
+            border-bottom:1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+        }
+        .tx-card-title { font-size:14px; font-weight:700; color:var(--t1); }
+        .tx-count {
+            font-size:11px; color:var(--t3);
+            background:rgba(255,255,255,0.04);
+            border:1px solid var(--border);
+            border-radius:20px; padding:3px 12px;
+            font-family:monospace;
+        }
+
+        .tx-list { padding:12px 16px; display:flex; flex-direction:column; gap:8px; }
+
+        /* single transaction row */
+        .tx-item {
+            display:flex; align-items:center; gap:14px;
+            padding:14px 16px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid rgba(148,163,184,0.07);
+            border-radius:13px; transition:background 0.15s;
+            border-left:3px solid transparent;
+        }
+        .tx-item:hover { background:rgba(255,255,255,0.045); }
+
+        .tx-item.deposit    { border-left-color:var(--green); }
+        .tx-item.withdrawal { border-left-color:var(--red); }
+        .tx-item.transfer   { border-left-color:var(--indigo); }
+        .tx-item.fd         { border-left-color:var(--amber); }
+        .tx-item.gold       { border-left-color:#fde68a; }
+
+        .tx-icon {
+            width:42px; height:42px; border-radius:12px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:18px; flex-shrink:0;
+        }
+
+        .tx-item.deposit    .tx-icon { background:rgba(16,185,129,0.12); }
+        .tx-item.withdrawal .tx-icon { background:rgba(244,63,94,0.12); }
+        .tx-item.transfer   .tx-icon { background:rgba(99,102,241,0.12); }
+        .tx-item.fd         .tx-icon { background:rgba(245,158,11,0.12); }
+        .tx-item.gold       .tx-icon { background:rgba(253,230,138,0.12); }
+
+        .tx-body { flex:1; min-width:0; }
+        .tx-desc {
+            font-size:13.5px; font-weight:600; color:var(--t1);
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+            margin-bottom:3px;
+        }
+        .tx-meta {
+            display:flex; align-items:center; gap:10px;
+            flex-wrap:wrap;
+        }
+        .tx-ref  { font-size:10.5px; color:var(--t3); font-family:monospace; }
+        .tx-date { font-size:11px; color:var(--t3); }
+
+        .tx-right { text-align:right; flex-shrink:0; }
+        .tx-amount {
+            font-size:14px; font-weight:700; font-family:monospace;
+            margin-bottom:3px;
+        }
+        .tx-bal { font-size:11.5px; color:var(--t3); }
+
+        .pos { color:#6ee7b7; }
+        .neg { color:#fca5a5; }
+        .neu { color:#c7d2fe; }
+
+        /* empty state */
+        .tx-empty {
+            text-align:center; padding:60px 20px;
+            color:var(--t3); font-size:14px;
+        }
+        .tx-empty-icon { font-size:40px; margin-bottom:12px; }
+
+        /* ── PAGINATION ── */
+        .pagination {
+            display:flex; justify-content:center;
+            align-items:center; gap:6px;
+            padding:18px 22px;
+            border-top:1px solid var(--border);
+            flex-wrap:wrap;
+        }
+
+        .pag-btn {
+            padding:7px 14px; border-radius:9px;
+            background:rgba(255,255,255,0.04);
+            border:1px solid var(--border);
+            color:var(--t2); font-family:monospace;
+            font-size:13px; cursor:pointer; transition:all 0.15s;
+        }
+        .pag-btn:hover    { border-color:var(--border-hi); color:var(--t1); }
+        .pag-btn.active   { background:var(--indigo); color:#fff; border-color:transparent; }
+        .pag-btn:disabled { opacity:0.3; cursor:default; }
+
+        @media(max-width:640px){
+            nav { padding:0 16px; }
+            .page { padding:24px 16px 60px; }
+            .page-header { flex-direction:column; align-items:flex-start; }
+            .balance-pill { text-align:left; width:100%; }
+            .tx-ref { display:none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <a class="nav-brand" href="homef.html">
+        <div class="nav-logo">🏦</div>
+        <div>
+            <div class="nav-name">VBS</div>
+            <div class="nav-sub">Virtual Banking System</div>
+        </div>
+    </a>
+    <div class="nav-right">
+        <a id="dashLink" class="btn-back">← Dashboard</a>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<!-- PAGE -->
+<div class="page">
+
+    <!-- Header -->
+    <div class="page-header">
+        <div>
+            <div class="page-title">Your Passbook</div>
+            <div class="page-sub">Complete transaction history</div>
+        </div>
+        <div class="balance-pill">
+            <div class="balance-pill-label">Current Balance</div>
+            <div class="balance-pill-amount">₹<span id="currentBalance">0.00</span></div>
+        </div>
+    </div>
+
+    <!-- Transaction list -->
+    <div class="tx-card">
+        <div class="tx-card-header">
+            <div class="tx-card-title">All Transactions</div>
+            <div class="tx-count" id="txCount">0 records</div>
+        </div>
+        <div class="tx-list" id="transactionsList"></div>
+        <div class="pagination" id="paginationControls"></div>
+    </div>
+
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8081';
+    let userId, role;
+    let transactions = [];
+    let currentPage = 1;
+    const itemsPerPage = 10;
+
+    function getUserIdFromURL() {
+        const p = new URLSearchParams(window.location.search);
+        userId = p.get('id');
+        role   = p.get('role') || 'customer';
+        if (!userId) location.href = 'loginf.html';
+        document.getElementById('dashLink').href =
+            `dashboardf.html?id=${userId}&role=${encodeURIComponent(role)}`;
+    }
+
+    async function loadPassbook() {
+        try {
+            const r = await fetch(`${API_URL}/passbook/${userId}`);
+            transactions = await r.json();
+
+            // show latest balance
+            if (transactions.length) {
+                const sorted = [...transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+                document.getElementById('currentBalance').textContent =
+                    parseFloat(sorted[0].currBalance || 0).toFixed(2);
+            }
+
+            document.getElementById('txCount').textContent =
+                `${transactions.length} record${transactions.length !== 1 ? 's' : ''}`;
+
+            render();
+        } catch {
+            document.getElementById('transactionsList').innerHTML =
+                `<div class="tx-empty"><div class="tx-empty-icon">⚠️</div>Failed to load transactions.</div>`;
+        }
+    }
+
+    function getTypeClass(t) {
+        const type = (t.type || '').toUpperCase();
+        const desc = (t.description || '').toLowerCase();
+        if (type === 'DEPOSIT'   || desc.includes('deposit'))   return 'deposit';
+        if (type === 'WITHDRAW'  || desc.includes('withdrawal') || desc.includes('withdraw')) return 'withdrawal';
+        if (type === 'FD_CREATED'|| desc.includes('fd'))        return 'fd';
+        if (type === 'GOLD_APPLY'|| desc.includes('gold'))      return 'gold';
+        return 'transfer';
+    }
+
+    function getIcon(cls) {
+        const icons = { deposit:'📥', withdrawal:'💸', transfer:'🔁', fd:'🏦', gold:'🥇' };
+        return icons[cls] || '🔁';
+    }
+
+    function isPositive(t) {
+        const type = (t.type || '').toUpperCase();
+        const desc = (t.description || '').toLowerCase();
+        return type === 'DEPOSIT' || type === 'TRANSFER_RECEIVED' ||
+               desc.includes('deposit') || desc.includes('received');
+    }
+
+    function render() {
+        const list = document.getElementById('transactionsList');
+        const pag  = document.getElementById('paginationControls');
+
+        if (!transactions.length) {
+            list.innerHTML = `<div class="tx-empty">
+                <div class="tx-empty-icon">📋</div>
+                No transactions yet
+            </div>`;
+            pag.innerHTML = '';
+            return;
+        }
+
+        const sorted     = [...transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+        const totalPages = Math.ceil(sorted.length / itemsPerPage);
+        const slice      = sorted.slice((currentPage-1)*itemsPerPage, currentPage*itemsPerPage);
+
+        list.innerHTML = slice.map(t => {
+            const cls  = getTypeClass(t);
+            const icon = getIcon(cls);
+            const pos  = isPositive(t);
+            const sign = pos ? '+' : '-';
+            const amtCls = pos ? 'pos' : (cls === 'transfer' ? 'neu' : 'neg');
+            const date = t.date
+                ? new Date(t.date).toLocaleString('en-IN', {
+                    day:'numeric', month:'short', year:'numeric',
+                    hour:'2-digit', minute:'2-digit'
+                  })
+                : '—';
+            const ref  = t.refNumber || '';
+            const amt  = parseFloat(t.amount || 0).toFixed(2);
+            const bal  = parseFloat(t.currBalance || 0).toFixed(2);
+
+            return `<div class="tx-item ${cls}">
+                <div class="tx-icon">${icon}</div>
+                <div class="tx-body">
+                    <div class="tx-desc">${t.description || cls.toUpperCase()}</div>
+                    <div class="tx-meta">
+                        ${ref ? `<span class="tx-ref">${ref}</span>` : ''}
+                        <span class="tx-date">${date}</span>
+                    </div>
+                </div>
+                <div class="tx-right">
+                    <div class="tx-amount ${amtCls}">${sign}₹${amt}</div>
+                    <div class="tx-bal">Bal ₹${bal}</div>
+                </div>
+            </div>`;
+        }).join('');
+
+        // pagination
+        let html = '';
+        if (totalPages > 1) {
+            html += `<button class="pag-btn" onclick="go(${currentPage-1})" ${currentPage===1?'disabled':''}>← Prev</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage || i <= 2 || i >= totalPages-1 ||
+                    (i >= currentPage-1 && i <= currentPage+1)) {
+                    html += `<button class="pag-btn ${i===currentPage?'active':''}" onclick="go(${i})">${i}</button>`;
+                } else if (i === 3 || i === totalPages-2) {
+                    html += `<button class="pag-btn" disabled>…</button>`;
+                }
+            }
+            html += `<button class="pag-btn" onclick="go(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>Next →</button>`;
+        }
+        pag.innerHTML = html;
+    }
+
+    function go(p) { currentPage = p; render(); window.scrollTo(0,0); }
+    function logout() { localStorage.clear(); location.href = 'homef.html'; }
+
+    window.onload = () => {
+        getUserIdFromURL();
+        loadPassbook();
+    };
+</script>
+</body>
+</html>

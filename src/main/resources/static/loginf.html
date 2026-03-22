@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'DM Sans', system-ui, sans-serif;
+            background: radial-gradient(ellipse at top left, #1e1b4b 0%, #0d0b2e 45%, #020617 100%);
+            min-height: 100vh;
+            color: #f0f4ff;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* stars */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 72% 12%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 40% 65%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 85% 50%, rgba(255,255,255,0.45) 0%, transparent 100%),
+                radial-gradient(1px 1px at 28% 82%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 60% 33%, rgba(255,255,255,0.35) 0%, transparent 100%),
+                radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 10% 55%, rgba(255,255,255,0.3) 0%, transparent 100%);
+        }
+
+        /* grid */
+        body::after {
+            content: '';
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,102,241,0.05) 1px, transparent 1px);
+            background-size: 52px 52px;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            height: 62px; padding: 0 48px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(2,6,23,0.6); backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(148,163,184,0.1);
+        }
+
+        .nav-brand { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+
+        .nav-logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px;
+            box-shadow: 0 0 20px rgba(99,102,241,0.45);
+        }
+
+        .nav-name { font-family: 'DM Serif Display', serif; font-size: 19px; color: #f0f4ff; line-height: 1.1; }
+        .nav-sub  { font-size: 10px; color: #334155; text-transform: uppercase; letter-spacing: 1px; }
+
+        .nav-right { display: flex; gap: 10px; }
+
+        .btn-sm-ghost {
+            padding: 7px 18px; border-radius: 9px;
+            background: transparent; border: 1px solid rgba(99,102,241,0.4);
+            color: #a5b4fc; font-family: 'DM Sans', sans-serif;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            text-decoration: none; transition: all 0.2s;
+        }
+        .btn-sm-ghost:hover { background: rgba(99,102,241,0.1); }
+
+        .btn-sm-fill {
+            padding: 7px 18px; border-radius: 9px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none; color: #fff; font-family: 'DM Sans', sans-serif;
+            font-size: 13px; font-weight: 700; cursor: pointer;
+            text-decoration: none; transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(99,102,241,0.38);
+        }
+        .btn-sm-fill:hover { transform: translateY(-1px); box-shadow: 0 7px 24px rgba(99,102,241,0.52); }
+
+        /* ── CENTER WRAP ── */
+        .page {
+            position: relative; z-index: 1;
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 90px 24px 60px;
+        }
+
+        .panel {
+            width: 100%; max-width: 460px;
+            animation: fadeUp 0.55s cubic-bezier(0.4,0,0.2,1) both;
+        }
+
+        /* top brand */
+        .panel-top {
+            text-align: center; margin-bottom: 24px;
+        }
+
+        .panel-logo {
+            width: 56px; height: 56px; border-radius: 16px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 26px; margin-bottom: 14px;
+            box-shadow: 0 0 30px rgba(99,102,241,0.45);
+            animation: glow 3s ease-in-out infinite;
+        }
+        @keyframes glow { 0%,100%{ box-shadow:0 0 24px rgba(99,102,241,0.4); } 50%{ box-shadow:0 0 44px rgba(99,102,241,0.7); } }
+
+        .panel-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 30px; color: #f0f4ff;
+            margin-bottom: 8px; letter-spacing: -0.3px;
+        }
+
+        /* role pill */
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 5px 16px;
+            background: rgba(99,102,241,0.15);
+            border: 1px solid rgba(99,102,241,0.3);
+            border-radius: 30px;
+            font-size: 12px; font-weight: 600;
+            color: #c7d2fe;                     /* soft lavender — readable */
+            letter-spacing: 0.3px;
+        }
+
+        .role-dot {
+            width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+        }
+        .role-customer .role-dot { background: #6366f1; }
+        .role-admin    .role-dot { background: #8b5cf6; }
+        .role-bank     .role-dot { background: #22d3ee; }
+
+        /* ── CARD ── */
+        .card {
+            background: rgba(15,12,50,0.75);
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 22px;
+            padding: 32px 30px 26px;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            position: relative; overflow: hidden;
+        }
+
+        /* top accent */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+        }
+        .role-customer .card::before { background: linear-gradient(90deg, #6366f1, #22d3ee); }
+        .role-admin    .card::before { background: linear-gradient(90deg, #8b5cf6, #6366f1); }
+        .role-bank     .card::before { background: linear-gradient(90deg, #22d3ee, #10b981); }
+
+        /* ── FORM ELEMENTS ── */
+        .form-group { margin-bottom: 16px; }
+
+        .lbl {
+            display: block;
+            font-size: 12px; font-weight: 600;
+            color: #94a3b8;                     /* clearly visible */
+            text-transform: uppercase; letter-spacing: 0.8px;
+            margin-bottom: 7px;
+        }
+
+        .inp-wrap { position: relative; }
+        .inp-icon {
+            position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+            font-size: 15px; pointer-events: none; opacity: 0.55;
+        }
+
+        .inp {
+            width: 100%; padding: 12px 14px 12px 42px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(148,163,184,0.15);
+            border-radius: 11px;
+            color: #f0f4ff;                      /* bright white text */
+            font-family: 'DM Sans', sans-serif; font-size: 14px;
+            outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .inp::placeholder { color: rgba(148,163,184,0.45); }
+        .inp:focus {
+            border-color: rgba(99,102,241,0.55);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.14);
+            background: rgba(255,255,255,0.07);
+        }
+
+        /* pw toggle */
+        .pw-wrap { position: relative; }
+        .pw-wrap .inp { padding-right: 44px; }
+        .pw-eye {
+            position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer; font-size: 15px;
+            color: #64748b; padding: 0; transition: color 0.15s;
+        }
+        .pw-eye:hover { color: #94a3b8; }
+
+        /* signed-in-as row */
+        .role-row {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 14px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(148,163,184,0.12);
+            border-radius: 11px;
+            color: #c7d2fe;                      /* lavender, readable */
+            font-size: 13.5px; font-weight: 600;
+        }
+
+        /* captcha */
+        .cap-label {
+            font-size: 11px; font-weight: 600; color: #64748b;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            margin-bottom: 8px; margin-top: 14px; display: block;
+        }
+
+        .hold-btn {
+            position: relative; width: 100%; height: 46px;
+            border-radius: 11px; border: 1px solid rgba(148,163,184,0.13);
+            background: rgba(255,255,255,0.03);
+            cursor: pointer; overflow: hidden;
+            user-select: none; -webkit-user-select: none;
+        }
+        .hold-btn.locked { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+        .hold-fill {
+            position: absolute; top: 0; left: 0; height: 100%; width: 0;
+            background: linear-gradient(135deg, #6366f1, #22d3ee);
+            border-radius: 11px; transition: none;
+        }
+        .hold-fill.releasing { transition: width 0.3s ease; }
+        .hold-text {
+            position: relative; z-index: 1;
+            line-height: 46px; text-align: center;
+            font-size: 13px; font-weight: 600;
+            color: #94a3b8;                      /* visible */
+            pointer-events: none;
+        }
+        .hold-btn.done { border-color: rgba(16,185,129,0.4); }
+        .hold-btn.done .hold-fill { width: 100%!important; background: linear-gradient(135deg,#059669,#10b981); }
+        .hold-btn.done .hold-text { color: #fff; }
+
+        /* msg */
+        .msg { font-size: 13px; padding: 9px 14px; border-radius: 10px; margin-bottom: 14px; display: none; }
+        .msg.show   { display: block; }
+        .msg.error  { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.22); }
+        .msg.success{ background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.22); }
+        .msg.info   { background: rgba(99,102,241,0.12); color: #c7d2fe; border: 1px solid rgba(99,102,241,0.22); }
+
+        /* submit */
+        .btn-login {
+            width: 100%; padding: 13px; margin-top: 16px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none; color: #fff;
+            font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700;
+            cursor: pointer; letter-spacing: 0.2px;
+            box-shadow: 0 6px 24px rgba(99,102,241,0.38);
+            transition: all 0.22s;
+        }
+        .btn-login:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(99,102,241,0.52); }
+        .btn-login:disabled { opacity: 0.35; cursor: not-allowed; transform: none!important; box-shadow: none!important; }
+
+        /* footer */
+        .card-footer {
+            text-align: center; margin-top: 18px;
+            font-size: 13px; color: #64748b;
+        }
+        .card-footer a { color: #a5b4fc; text-decoration: none; font-weight: 600; }
+        .card-footer a:hover { color: #22d3ee; }
+
+        /* role switcher */
+        .switcher {
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; margin-top: 24px; flex-wrap: wrap;
+        }
+        .sw-label { font-size: 13px; color: #94a3b8; font-weight: 500; align-self: center; }
+
+        .sw-btn {
+            padding: 10px 22px; border-radius: 22px;
+            border: 1px solid rgba(99,102,241,0.35);
+            background: rgba(99,102,241,0.08);
+            color: #a5b4fc;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px; font-weight: 600;
+            cursor: pointer; text-decoration: none;
+            transition: all 0.18s; letter-spacing: 0.2px;
+        }
+        .sw-btn:hover {
+            border-color: rgba(99,102,241,0.6);
+            color: #c7d2fe; background: rgba(99,102,241,0.18);
+            transform: translateY(-1px);
+        }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes btnUnlock { 0%{opacity:.35;transform:scale(.97)} 50%{opacity:1;transform:scale(1.03)} 100%{opacity:1;transform:scale(1)} }
+
+        @media(max-width:480px){
+            nav { padding: 0 16px; }
+            .card { padding: 26px 20px 22px; }
+            .panel-title { font-size: 26px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a class="nav-brand" href="homef.html">
+        <div class="nav-logo">🏦</div>
+        <div>
+            <div class="nav-name">VBS</div>
+            <div class="nav-sub">Virtual Banking System</div>
+        </div>
+    </a>
+    <div class="nav-right">
+        <a class="btn-sm-ghost" href="homef.html">← Home</a>
+        <a class="btn-sm-fill"  href="signupf.html">Sign Up</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="panel" id="panel">
+
+        <!-- top -->
+        <div class="panel-top">
+            <div class="panel-logo">🏦</div>
+            <div class="panel-title" id="pageTitle">Welcome back</div>
+            <div class="role-pill" id="rolePill">
+                <span class="role-dot"></span>
+                <span id="roleLabel">Customer</span>
+            </div>
+        </div>
+
+        <!-- card -->
+        <div class="card" id="loginCard">
+            <div id="msgBox" class="msg"></div>
+
+            <div class="form-group">
+                <label class="lbl">Username</label>
+                <div class="inp-wrap">
+                    <span class="inp-icon">👤</span>
+                    <input id="username" class="inp" placeholder="Enter your username" autocomplete="username">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="lbl">Password</label>
+                <div class="pw-wrap inp-wrap">
+                    <span class="inp-icon">🔑</span>
+                    <input id="password" class="inp" type="password" placeholder="Enter your password" autocomplete="current-password">
+                    <button class="pw-eye" id="pwToggle" type="button" onclick="togglePw()">👁</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="lbl">Signing in as</label>
+                <div class="role-row" id="roleRow">
+                    <span class="role-dot"></span>
+                    <span id="roleRowText">Customer</span>
+                </div>
+            </div>
+
+            <span class="cap-label">Hold to verify you're human</span>
+            <div class="hold-btn" id="holdBtn">
+                <div class="hold-fill" id="holdFill"></div>
+                <div class="hold-text" id="holdText">Hold for 4s</div>
+            </div>
+
+            <button id="loginBtn" class="btn-login" onclick="login()" disabled>Sign In →</button>
+
+            <div class="card-footer">
+                Don't have an account? <a href="signupf.html">Create one →</a>
+            </div>
+        </div>
+
+        <!-- role switcher -->
+        <div class="switcher">
+            <span class="sw-label">Switch role:</span>
+            <a class="sw-btn" href="loginf.html?role=customer">Customer</a>
+            <a class="sw-btn" href="loginf.html?role=admin">Admin</a>
+            <a class="sw-btn" href="loginf.html?role=bank">Bank</a>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const API = "http://localhost:8081";
+    const params = new URLSearchParams(window.location.search);
+    let role = (params.get("role") || "customer").toLowerCase().trim();
+
+    const labels = { customer:"Customer", admin:"Administrator", bank:"Bank Officer" };
+    const label  = labels[role] || "Customer";
+
+    document.getElementById("roleLabel").textContent   = label;
+    document.getElementById("roleRowText").textContent = label;
+    document.getElementById("panel").classList.add(`role-${role}`);
+    document.getElementById("loginCard").classList.add(`role-${role}`);
+
+    function togglePw(){
+        const pw=document.getElementById("password"), btn=document.getElementById("pwToggle");
+        pw.type==="password"?(pw.type="text",btn.textContent="🙈"):(pw.type="password",btn.textContent="👁");
+    }
+
+    async function login(){
+        const data={ username:document.getElementById("username").value.trim(), password:document.getElementById("password").value, role };
+        showMsg("Signing in…","info");
+        try{
+            const res=await fetch(`${API}/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+            const result=await res.text();
+            if(result&&/^\d+$/.test(result.trim())){
+                localStorage.setItem("userId",result); localStorage.setItem("role",role);
+                showMsg("Login successful! Redirecting…","success");
+                setTimeout(()=>{
+                    if(role==="customer") location.href=`dashboardf.html?id=${result}&role=${role}`;
+                    else if(role==="admin") location.href=`adminf.html?id=${result}&role=${role}`;
+                    else location.href=`bank-dashboardf.html?id=${result}&role=${role}`;
+                },700);
+            } else if(result&&result.startsWith("BLOCKED:")) {
+                const reason = result.replace("BLOCKED:","");
+                // we don't have userId yet from blocked response
+                // store what we know and redirect
+                localStorage.setItem('blockedUsername', data.username);
+                localStorage.setItem('blockReason', reason);
+                // fetch userId via a separate call won't work since blocked
+                // so we store username and redirect — backend will find user by username
+                showMsg("🔒 Account blocked. Redirecting...", "error");
+                setTimeout(() => { location.href = `blockedf.html?username=${encodeURIComponent(data.username)}`; }, 1000);
+            } else { showMsg(result||"Invalid credentials. Please try again.","error"); }
+        } catch { showMsg("Unable to reach server. Please try again.","error"); }
+    }
+
+    function showMsg(t,type){ const b=document.getElementById("msgBox"); b.textContent=t; b.className=`msg ${type} show`; }
+
+    (function(){
+        const btn=document.getElementById("holdBtn"),fill=document.getElementById("holdFill"),
+              text=document.getElementById("holdText"),loginBtn=document.getElementById("loginBtn"),
+              u=document.getElementById("username"),p=document.getElementById("password");
+        const DUR=4000,COOL=3000;
+        let start=0,done=false,raf=null,cooling=false,coolTimer=null,vu="",vp="";
+        const filled=()=>u.value.trim()!==""&&p.value.trim()!=="";
+        function reset(){ done=false;cooling=false;clearTimeout(coolTimer);cancelAnimationFrame(raf);btn.classList.remove("done");fill.classList.add("releasing");fill.style.width="0";loginBtn.disabled=true;loginBtn.style.animation="";label_(); }
+        function label_(){ if(filled()){btn.classList.remove("locked");text.textContent="Hold for 4s";}else{btn.classList.add("locked");text.textContent="Fill form first";} }
+        function state(){ if(done){if(u.value!==vu||p.value!==vp)reset();return;}label_(); }
+        u.addEventListener("input",state); p.addEventListener("input",state); state();
+        function animate(){ const e=Date.now()-start,pct=Math.min(e/DUR*100,100); fill.style.width=pct+"%"; text.textContent="Hold… "+Math.ceil((DUR-e)/1000)+"s"; if(pct<100)raf=requestAnimationFrame(animate);else done_(); }
+        function begin(){ if(done||cooling)return; if(!filled()){alert("Please fill in both fields first.");return;} fill.classList.remove("releasing");start=Date.now();raf=requestAnimationFrame(animate); }
+        function cancel(){ if(done)return; cancelAnimationFrame(raf); fill.classList.add("releasing");fill.style.width="0"; if(!cooling&&start>0)cooldown(); }
+        function cooldown(){ cooling=true;btn.classList.add("locked");let r=COOL;text.textContent="Wait "+Math.ceil(r/1000)+"s…"; const t=setInterval(()=>{r-=1000;if(r>0)text.textContent="Wait "+Math.ceil(r/1000)+"s…";else clearInterval(t);},1000); coolTimer=setTimeout(()=>{cooling=false;start=0;btn.classList.remove("locked");label_();},COOL); }
+        function done_(){ done=true;vu=u.value;vp=p.value;btn.classList.add("done");text.textContent="✓ Verified";loginBtn.disabled=false;loginBtn.style.animation="btnUnlock 0.5s ease forwards"; }
+        btn.addEventListener("mousedown",begin); btn.addEventListener("mouseup",cancel); btn.addEventListener("mouseleave",cancel);
+        btn.addEventListener("touchstart",e=>{e.preventDefault();begin();}); btn.addEventListener("touchend",cancel); btn.addEventListener("touchcancel",cancel);
+    })();
+</script>
+</body>
+</html>

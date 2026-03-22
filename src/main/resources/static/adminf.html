@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --red:#ef4444; --orange:#f97316; --amber:#f59e0b;
+            --green:#10b981; --cyan:#22d3ee; --indigo:#6366f1;
+            --violet:#8b5cf6; --pink:#f43f5e;
+            --t1:#ffffff; --t2:#dde6f5; --t3:#a8bbd4;
+            --surface:rgba(13,11,46,0.80);
+            --raised:rgba(20,8,40,0.6);
+            --border:rgba(148,163,184,0.12);
+            --border-hi:rgba(239,68,68,0.35);
+            --font-mono:'Courier New','Consolas',monospace;
+        }
+
+        html, body {
+            font-family:'DM Sans',system-ui,sans-serif;
+            -webkit-font-smoothing:antialiased;
+            background:radial-gradient(ellipse at top right,#2d0a0a 0%,#1a0a1e 30%,#020617 100%);
+            min-height:100vh; color:var(--t1); overflow-x:hidden;
+        }
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                radial-gradient(1px 1px at 15% 20%,rgba(255,255,255,0.4) 0%,transparent 100%),
+                radial-gradient(1px 1px at 80% 10%,rgba(255,255,255,0.3) 0%,transparent 100%),
+                radial-gradient(1px 1px at 50% 65%,rgba(255,255,255,0.25) 0%,transparent 100%),
+                radial-gradient(1px 1px at 88% 48%,rgba(255,255,255,0.3) 0%,transparent 100%);
+        }
+        body::after {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                linear-gradient(rgba(239,68,68,0.03) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(239,68,68,0.03) 1px,transparent 1px);
+            background-size:52px 52px;
+        }
+
+        nav {
+            position:sticky; top:0; z-index:100;
+            height:62px; padding:0 40px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,6,23,0.75); backdrop-filter:blur(20px);
+            border-bottom:1px solid rgba(239,68,68,0.15);
+        }
+        .nav-brand { display:flex; align-items:center; gap:12px; }
+        .nav-logo { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#ef4444,#f97316); display:flex; align-items:center; justify-content:center; font-size:17px; animation:glow 3s ease-in-out infinite; }
+        @keyframes glow { 0%,100%{box-shadow:0 0 18px rgba(239,68,68,0.4)} 50%{box-shadow:0 0 34px rgba(239,68,68,0.65)} }
+        .nav-name { font-family:'DM Serif Display',serif; font-size:19px; color:var(--t1); }
+        .nav-sub  { font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; }
+        .nav-badge { padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+        .btn-logout { padding:8px 18px; border-radius:9px; background:transparent; border:1px solid rgba(239,68,68,0.3); color:#f87171; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.18s; }
+        .btn-logout:hover { background:rgba(239,68,68,0.1); }
+
+        /* ── BELL — ADDED ── */
+        .bell-wrap { position:relative; }
+        .bell-btn { width:38px; height:38px; border-radius:10px; border:1px solid rgba(239,68,68,0.2); background:rgba(239,68,68,0.06); display:flex; align-items:center; justify-content:center; font-size:17px; cursor:pointer; transition:all 0.18s; position:relative; }
+        .bell-btn:hover { background:rgba(239,68,68,0.14); border-color:var(--border-hi); }
+        .bell-dot { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:#ef4444; border:2px solid rgba(2,6,23,0.9); display:none; }
+        .bell-dot.show { display:block; }
+        .notif-dropdown { position:absolute; top:46px; right:0; width:310px; background:rgba(12,6,28,0.98); border:1px solid rgba(239,68,68,0.25); border-radius:16px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.7); display:none; z-index:300; animation:dropIn 0.2s ease; }
+        .notif-dropdown.show { display:block; }
+        @keyframes dropIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+        .notif-hdr { padding:13px 16px; border-bottom:1px solid rgba(239,68,68,0.1); display:flex; align-items:center; justify-content:space-between; }
+        .notif-hdr-title { font-size:13px; font-weight:700; color:var(--t1); }
+        .notif-mark-all { font-size:11px; color:#fca5a5; cursor:pointer; background:none; border:none; font-family:'DM Sans',sans-serif; }
+        .notif-mark-all:hover { color:#f87171; }
+        .notif-list { max-height:320px; overflow-y:auto; }
+        .notif-list::-webkit-scrollbar { width:3px; }
+        .notif-list::-webkit-scrollbar-thumb { background:rgba(239,68,68,0.3); border-radius:2px; }
+        .notif-item { display:flex; align-items:flex-start; gap:10px; padding:12px 16px; border-bottom:1px solid rgba(148,163,184,0.06); cursor:pointer; transition:background 0.15s; }
+        .notif-item:hover { background:rgba(239,68,68,0.05); }
+        .notif-item.unread { background:rgba(239,68,68,0.04); border-left:3px solid #ef4444; }
+        .notif-item:last-child { border-bottom:none; }
+        .notif-ico  { font-size:17px; flex-shrink:0; margin-top:1px; }
+        .notif-msg  { font-size:12.5px; color:var(--t2); line-height:1.5; flex:1; }
+        .notif-time { font-size:11px; color:var(--t3); margin-top:3px; }
+        .notif-empty { padding:28px 16px; text-align:center; color:var(--t3); font-size:13px; }
+
+        .msg { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:9999; padding:12px 24px; border-radius:12px; font-size:13.5px; font-weight:600; display:none; box-shadow:0 8px 32px rgba(0,0,0,0.5); white-space:nowrap; }
+        .msg.show    { display:block; }
+        .msg.success { background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.35); }
+        .msg.error   { background:rgba(239,68,68,0.18);  color:#fca5a5; border:1px solid rgba(239,68,68,0.35); }
+
+        .shell { position:relative; z-index:1; display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 62px); }
+
+        .sidebar { background:rgba(6,2,18,0.92); border-right:1px solid rgba(239,68,68,0.1); backdrop-filter:blur(24px); padding:24px 14px; display:flex; flex-direction:column; gap:4px; position:sticky; top:62px; height:calc(100vh - 62px); overflow-y:auto; }
+        .sb-admin-info { padding:16px; border-radius:14px; margin-bottom:16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); text-align:center; }
+        .sb-admin-avatar { width:48px; height:48px; border-radius:14px; margin:0 auto 10px; background:linear-gradient(135deg,#ef4444,#f97316); display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 20px rgba(239,68,68,0.4); }
+        .sb-admin-name { font-family:'DM Serif Display',serif; font-size:16px; color:var(--t1); }
+        .sb-admin-role { font-size:11px; color:#fca5a5; margin-top:3px; text-transform:uppercase; letter-spacing:0.8px; }
+        .sb-divider { height:1px; background:rgba(239,68,68,0.1); margin:8px 0; }
+        .sb-item { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:11px; cursor:pointer; transition:all 0.18s; border:1px solid transparent; color:var(--t2); font-size:13.5px; font-weight:500; user-select:none; }
+        .sb-item:hover { background:rgba(255,255,255,0.05); color:var(--t1); }
+        .sb-item.active { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.28); color:#fca5a5; }
+        .sb-icon { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; background:rgba(255,255,255,0.05); }
+        .sb-item.active .sb-icon { background:rgba(239,68,68,0.15); }
+        .sb-bottom { margin-top:auto; padding-top:16px; border-top:1px solid rgba(239,68,68,0.1); }
+
+        .content { padding:32px 36px 60px; overflow-y:auto; }
+        .sec { display:none; }
+        .sec.active { display:block; }
+
+        .page-hdr { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+        .page-title { font-family:'DM Serif Display',serif; font-size:28px; color:var(--t1); margin-bottom:4px; }
+        .page-sub   { font-size:13.5px; color:var(--t2); }
+
+        .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+        .stat-card { padding:22px; border-radius:18px; background:var(--surface); border:1px solid var(--border); backdrop-filter:blur(16px); transition:all 0.2s; position:relative; overflow:hidden; }
+        .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; border-radius:0 0 18px 18px; opacity:0; transition:opacity 0.2s; }
+        .stat-card:nth-child(1)::after { background:linear-gradient(90deg,#ef4444,#f97316); }
+        .stat-card:nth-child(2)::after { background:linear-gradient(90deg,#10b981,#22d3ee); }
+        .stat-card:nth-child(3)::after { background:linear-gradient(90deg,#6366f1,#8b5cf6); }
+        .stat-card:nth-child(4)::after { background:linear-gradient(90deg,#f59e0b,#fcd34d); }
+        .stat-card:nth-child(5)::after { background:linear-gradient(90deg,#22d3ee,#6366f1); }
+        .stat-card:nth-child(6)::after { background:linear-gradient(90deg,#10b981,#6366f1); }
+        .stat-card:nth-child(7)::after { background:linear-gradient(90deg,#f97316,#ef4444); }
+        .stat-card:nth-child(8)::after { background:linear-gradient(90deg,#fcd34d,#f59e0b); }
+        .stat-card:hover { transform:translateY(-2px); border-color:rgba(239,68,68,0.25); }
+        .stat-card:hover::after { opacity:1; }
+        .stat-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .stat-lbl { font-size:11px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.7px; }
+        .stat-ico { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(239,68,68,0.1); }
+        .stat-val { font-family:var(--font-mono); font-size:28px; font-weight:700; color:var(--t1); line-height:1; }
+
+        .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .search-inp { padding:9px 14px; border-radius:10px; flex:1; min-width:200px; max-width:300px; background:rgba(255,255,255,0.05); border:1px solid rgba(148,163,184,0.15); color:var(--t1); font-family:'DM Sans',sans-serif; font-size:13px; outline:none; transition:border-color 0.2s; }
+        .search-inp::placeholder { color:rgba(148,163,184,0.4); }
+        .search-inp:focus { border-color:rgba(239,68,68,0.4); }
+        .toolbar-select { padding:9px 12px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(148,163,184,0.15); color:var(--t1); font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; outline:none; }
+        .toolbar-select option { background:#0d0b2e; }
+        .btn-search { padding:9px 18px; border-radius:10px; background:rgba(239,68,68,0.2); color:#fca5a5; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.18s; border:1px solid rgba(239,68,68,0.3); }
+        .btn-search:hover { background:rgba(239,68,68,0.35); }
+        .btn-add { padding:10px 20px; border-radius:11px; border:none; background:linear-gradient(135deg,#ef4444,#f97316); color:#fff; font-family:'DM Sans',sans-serif; font-size:13.5px; font-weight:700; cursor:pointer; transition:all 0.2s; box-shadow:0 4px 16px rgba(239,68,68,0.35); white-space:nowrap; }
+        .btn-add:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(239,68,68,0.5); }
+
+        .table-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden; backdrop-filter:blur(16px); margin-bottom:24px; }
+        .table-hdr { padding:16px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .table-ttl { font-size:14px; font-weight:700; color:var(--t1); }
+        .count-pill { background:var(--raised); border:1px solid var(--border); border-radius:20px; padding:3px 12px; font-size:12px; font-family:var(--font-mono); color:var(--t2); }
+        .tbl { width:100%; border-collapse:collapse; }
+        .tbl th { padding:11px 16px; text-align:left; font-size:10.5px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--border); background:rgba(255,255,255,0.02); white-space:nowrap; }
+        .tbl td { padding:12px 16px; font-size:13px; color:var(--t2); border-bottom:1px solid rgba(148,163,184,0.06); white-space:nowrap; }
+        .tbl tr:last-child td { border-bottom:none; }
+        .tbl tbody tr { transition:background 0.12s; }
+        .tbl tbody tr:hover td { background:rgba(255,255,255,0.03); }
+        .chip-id { font-family:var(--font-mono); font-size:11.5px; color:var(--t3); background:var(--raised); border:1px solid var(--border); padding:2px 8px; border-radius:5px; }
+
+        .badge { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+        .badge-green  { background:rgba(16,185,129,0.14); color:#6ee7b7; border:1px solid rgba(16,185,129,0.25); }
+        .badge-amber  { background:rgba(245,158,11,0.14); color:#fcd34d; border:1px solid rgba(245,158,11,0.25); }
+        .badge-red    { background:rgba(239,68,68,0.14);  color:#fca5a5; border:1px solid rgba(239,68,68,0.25); }
+        .badge-indigo { background:rgba(99,102,241,0.14); color:#a5b4fc; border:1px solid rgba(99,102,241,0.25); }
+        .badge-gray   { background:rgba(148,163,184,0.1); color:var(--t3); border:1px solid var(--border); }
+        .badge-cyan   { background:rgba(34,211,238,0.1);  color:#67e8f9; border:1px solid rgba(34,211,238,0.25); }
+
+        .action-btns { display:flex; gap:6px; flex-wrap:wrap; }
+        .tbl-btn { padding:5px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.15s; border:1px solid; }
+        .tbl-btn-view    { background:rgba(99,102,241,0.1);  color:#a5b4fc; border-color:rgba(99,102,241,0.2); }
+        .tbl-btn-view:hover    { background:rgba(99,102,241,0.22); }
+        .tbl-btn-block   { background:rgba(245,158,11,0.1);  color:#fcd34d; border-color:rgba(245,158,11,0.2); }
+        .tbl-btn-block:hover   { background:rgba(245,158,11,0.22); }
+        .tbl-btn-unblock { background:rgba(16,185,129,0.1);  color:#6ee7b7; border-color:rgba(16,185,129,0.2); }
+        .tbl-btn-unblock:hover { background:rgba(16,185,129,0.22); }
+        .tbl-btn-delete  { background:rgba(239,68,68,0.08);  color:#fca5a5; border-color:rgba(239,68,68,0.18); }
+        .tbl-btn-delete:hover  { background:rgba(239,68,68,0.2); }
+
+        .pagination { display:flex; justify-content:center; gap:5px; padding:16px 22px; border-top:1px solid var(--border); flex-wrap:wrap; }
+        .pagination button { padding:6px 12px; background:var(--raised); color:var(--t2); border:1px solid var(--border); border-radius:7px; cursor:pointer; font-family:var(--font-mono); font-size:12.5px; transition:all 0.15s; }
+        .pagination button:hover    { border-color:var(--border-hi); color:var(--t1); }
+        .pagination button.active   { background:rgba(239,68,68,0.3); color:#fca5a5; border-color:rgba(239,68,68,0.4); }
+        .pagination button:disabled { opacity:0.3; cursor:default; }
+
+        .empty { text-align:center; padding:48px 20px; }
+        .empty-ico { font-size:36px; margin-bottom:12px; opacity:0.5; }
+        .empty-txt { font-size:13.5px; color:var(--t2); }
+
+        .modal { position:fixed; inset:0; z-index:999; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.85); backdrop-filter:blur(10px); padding:20px; }
+        .modal.show { display:flex; }
+        .modal-box { background:rgba(12,6,28,0.98); border:1px solid rgba(239,68,68,0.3); border-radius:20px; padding:28px 26px 22px; width:100%; max-width:440px; box-shadow:0 30px 100px rgba(0,0,0,0.8); animation:pop 0.22s ease; position:relative; overflow:hidden; }
+        .modal-box::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,#ef4444,#f97316); }
+        @keyframes pop { from{opacity:0;transform:scale(0.95) translateY(14px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .modal-ttl { font-family:'DM Serif Display',serif; font-size:20px; color:var(--t1); margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+        .form-grp { margin-bottom:14px; }
+        .form-lbl { display:block; font-size:11px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px; }
+        .form-inp-m { width:100%; padding:10px 13px; border-radius:9px; background:rgba(255,255,255,0.05); border:1px solid rgba(148,163,184,0.15); color:var(--t1); font-family:'DM Sans',sans-serif; font-size:14px; outline:none; transition:border-color 0.2s; }
+        .form-inp-m::placeholder { color:rgba(148,163,184,0.4); }
+        .form-inp-m:focus { border-color:rgba(239,68,68,0.4); }
+        .form-inp-m option { background:#0d0b2e; }
+        .modal-btns { display:flex; gap:10px; margin-top:20px; }
+        .btn-cancel-m { flex:1; padding:11px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:10px; color:var(--t2); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+        .btn-submit-m { flex:1; padding:11px; background:linear-gradient(135deg,#ef4444,#f97316); border:none; border-radius:10px; color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
+
+        .detail-row { display:flex; justify-content:space-between; align-items:center; padding:10px 13px; background:rgba(255,255,255,0.04); border-radius:9px; border:1px solid var(--border); margin-bottom:8px; }
+        .detail-lbl { font-size:11px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.6px; }
+        .detail-val { font-size:13.5px; font-weight:600; color:var(--t1); }
+
+        .confirm-box { background:rgba(12,6,28,0.98); border:1px solid rgba(239,68,68,0.3); border-radius:20px; padding:36px 28px; max-width:360px; width:100%; text-align:center; animation:pop 0.22s ease; box-shadow:0 30px 100px rgba(0,0,0,0.8); }
+        .confirm-ico  { font-size:38px; margin-bottom:12px; }
+        .confirm-ttl  { font-family:'DM Serif Display',serif; font-size:20px; color:var(--t1); margin-bottom:10px; }
+        .confirm-desc { font-size:13.5px; color:var(--t2); line-height:1.6; margin-bottom:24px; }
+        .confirm-btns { display:flex; gap:10px; justify-content:center; }
+        .btn-conf-no  { padding:10px 24px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--t2); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+        .btn-conf-yes { padding:10px 24px; border-radius:10px; background:linear-gradient(135deg,#dc2626,#ef4444); border:none; color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
+
+        @media(max-width:900px) {
+            .shell { grid-template-columns:1fr; }
+            .stat-grid { grid-template-columns:1fr 1fr; }
+            .content { padding:20px 16px 40px; }
+            nav { padding:0 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="msg" class="msg"></div>
+
+<nav>
+    <div class="nav-brand">
+        <div class="nav-logo">🛡️</div>
+        <div><div class="nav-name">VBS</div><div class="nav-sub">Admin Control Panel</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+        <span class="nav-badge">ADMIN</span>
+
+        <!-- 🔔 BELL — ADDED -->
+        <div class="bell-wrap">
+            <div class="bell-btn" id="bellBtn" onclick="toggleNotif()">
+                🔔
+                <div class="bell-dot" id="bellDot"></div>
+            </div>
+            <div class="notif-dropdown" id="notifDropdown">
+                <div class="notif-hdr">
+                    <span class="notif-hdr-title">Notifications</span>
+                    <button class="notif-mark-all" onclick="markAllRead()">Mark all read</button>
+                </div>
+                <div class="notif-list" id="notifList">
+                    <div class="notif-empty">🔕 No notifications yet</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="shell">
+
+    <aside class="sidebar">
+        <div class="sb-admin-info">
+            <div class="sb-admin-avatar">🛡️</div>
+            <div class="sb-admin-name">VBS Admin</div>
+            <div class="sb-admin-role">System Administrator</div>
+        </div>
+        <div class="sb-divider"></div>
+        <div class="sb-item active" id="nav-overview" onclick="nav('overview',this)"><div class="sb-icon">📊</div> Overview</div>
+        <div class="sb-item" id="nav-users"   onclick="nav('users',  this)"><div class="sb-icon">👥</div> All Users</div>
+        <div class="sb-item" id="nav-blocked" onclick="nav('blocked',this)"><div class="sb-icon">🔒</div> Blocked Users</div>
+        <div class="sb-item" id="nav-appeals" onclick="nav('appeals',this)"><div class="sb-icon">📬</div> Appeals</div>
+        <div class="sb-item" id="nav-txns"    onclick="nav('txns',   this)"><div class="sb-icon">🔁</div> Transactions</div>
+        <div class="sb-item" id="nav-fds"     onclick="nav('fds',    this)"><div class="sb-icon">🏦</div> Fixed Deposits</div>
+        <div class="sb-item" id="nav-gold"    onclick="nav('gold',   this)"><div class="sb-icon">🥇</div> Gold Holdings</div>
+        <div class="sb-bottom">
+            <button class="btn-logout" style="width:100%;padding:11px;border-radius:11px;" onclick="logout()">Logout</button>
+        </div>
+    </aside>
+
+    <div class="content">
+
+        <!-- OVERVIEW -->
+        <div id="sec-overview" class="sec active">
+            <div class="page-hdr">
+                <div><div class="page-title">System Overview</div><div class="page-sub">Live snapshot of all VBS activity</div></div>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Total Users</span><div class="stat-ico">👥</div></div><div class="stat-val" id="ovUsers">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Total Balance</span><div class="stat-ico">💰</div></div><div class="stat-val">₹<span id="ovBalance">—</span></div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Avg Balance</span><div class="stat-ico">📊</div></div><div class="stat-val">₹<span id="ovAvg">—</span></div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Total Txns</span><div class="stat-ico">🔁</div></div><div class="stat-val" id="ovTxns">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Active FDs</span><div class="stat-ico">🏦</div></div><div class="stat-val" id="ovFDs">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">FD Invested</span><div class="stat-ico">💎</div></div><div class="stat-val">₹<span id="ovFDVal">—</span></div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Pending FDs</span><div class="stat-ico">⏳</div></div><div class="stat-val" id="ovPendFD">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Active Gold</span><div class="stat-ico">🥇</div></div><div class="stat-val" id="ovGold">—</div></div>
+            </div>
+        </div>
+
+        <!-- USERS -->
+        <div id="sec-users" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">All Users</div><div class="page-sub">Every registered account in the system</div></div>
+                <button class="btn-add" onclick="openAddModal()">➕ Add New User</button>
+            </div>
+            <div class="toolbar">
+                <input class="search-inp" id="userSearch" placeholder="🔍 Search by username..." onkeypress="if(event.key==='Enter')searchUsers()">
+                <select class="toolbar-select" id="sortBy" onchange="applySort()">
+                    <option value="id">Sort by ID</option>
+                    <option value="name">Sort by Name</option>
+                    <option value="username">Sort by Username</option>
+                    <option value="balance">Sort by Balance</option>
+                </select>
+                <select class="toolbar-select" id="sortOrder" onchange="applySort()">
+                    <option value="asc">Ascending ↑</option>
+                    <option value="desc">Descending ↓</option>
+                </select>
+                <button class="btn-search" onclick="searchUsers()">Search</button>
+            </div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">User Accounts</span><span class="count-pill">Total: <span id="userCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="usersTbody"></tbody>
+                    </table>
+                </div>
+                <div id="usersPagination" class="pagination"></div>
+            </div>
+        </div>
+
+        <!-- BLOCKED USERS — ADDED -->
+        <div id="sec-blocked" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">Blocked Users</div><div class="page-sub">All accounts currently blocked — unblock or delete from here</div></div>
+            </div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Blocked Accounts</span><span class="count-pill">Total: <span id="blockedCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Email</th><th>Balance</th><th>Block Reason</th><th>Actions</th></tr></thead>
+                        <tbody id="blockedTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- APPEALS — ADDED -->
+        <div id="sec-appeals" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">Customer Appeals</div><div class="page-sub">Review and respond to account unblock requests</div></div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Pending</span><div class="stat-ico">⏳</div></div><div class="stat-val" id="appealPending">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Approved</span><div class="stat-ico">✅</div></div><div class="stat-val" id="appealApproved">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Rejected</span><div class="stat-ico">❌</div></div><div class="stat-val" id="appealRejected">—</div></div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-hdr">
+                    <span class="table-ttl">All Appeals</span>
+                    <span class="count-pill">Total: <span id="appealCount">0</span></span>
+                </div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Appeal Reason</th>
+                            <th>Message</th>
+                            <th>Status</th>
+                            <th>Submitted</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="appealsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRANSACTIONS -->
+        <div id="sec-txns" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">All Transactions</div><div class="page-sub">Every transaction across all accounts</div></div>
+                <input class="search-inp" style="max-width:240px" placeholder="🔍 Filter by username/type..." oninput="filterTxns(this.value)">
+            </div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Transaction History</span><span class="count-pill">Total: <span id="txnCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>Username</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Description</th><th>Date</th></tr></thead>
+                        <tbody id="txnsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIXED DEPOSITS -->
+        <div id="sec-fds" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">Fixed Deposits</div><div class="page-sub">All FD applications across all users</div></div>
+            </div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">All Fixed Deposits</span><span class="count-pill">Total: <span id="fdCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>User ID</th><th>Amount</th><th>Duration</th><th>Rate</th><th>Maturity</th><th>Status</th><th>Created</th></tr></thead>
+                        <tbody id="fdsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- GOLD -->
+        <div id="sec-gold" class="sec">
+            <div class="page-hdr">
+                <div><div class="page-title">Gold Holdings</div><div class="page-sub">All gold sovereign holdings across all users</div></div>
+            </div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">All Gold Holdings</span><span class="count-pill">Total: <span id="goldCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>User ID</th><th>Grams</th><th>Price/gram</th><th>Total Amount</th><th>Status</th><th>Created</th></tr></thead>
+                        <tbody id="goldTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- VIEW USER MODAL -->
+<div id="viewModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">👤 User Details</div>
+        <div id="viewContent"></div>
+        <div class="modal-btns" style="margin-top:20px">
+            <button class="btn-cancel-m" onclick="closeModal('viewModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div id="addModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">➕ Add New User</div>
+        <div class="form-grp"><label class="form-lbl">Full Name</label><input class="form-inp-m" id="addName" placeholder="Enter full name"></div>
+        <div class="form-grp"><label class="form-lbl">Username</label><input class="form-inp-m" id="addUsername" placeholder="Enter username"></div>
+        <div class="form-grp"><label class="form-lbl">Email</label><input class="form-inp-m" id="addEmail" type="email" placeholder="Enter email"></div>
+        <div class="form-grp"><label class="form-lbl">Password</label><input class="form-inp-m" id="addPassword" type="password" placeholder="Enter password"></div>
+        <div class="form-grp"><label class="form-lbl">Initial Balance</label><input class="form-inp-m" id="addBalance" type="number" min="0" placeholder="Enter initial balance"></div>
+        <div class="form-grp"><label class="form-lbl">Role</label>
+            <select class="form-inp-m" id="addRole">
+                <option value="">Select Role</option>
+                <option value="customer">Customer</option>
+            </select>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel-m" onclick="closeModal('addModal')">Cancel</button>
+            <button class="btn-submit-m" onclick="addUser()">Add User</button>
+        </div>
+    </div>
+</div>
+
+<!-- BLOCK MODAL — ADDED -->
+<div id="blockModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">🔒 Block User</div>
+        <div class="form-grp">
+            <label class="form-lbl">Block Reason</label>
+            <select class="form-inp-m" id="blockReason">
+                <option value="Account inactive for 6+ months">Account inactive for 6+ months</option>
+                <option value="Suspicious transaction activity">Suspicious transaction activity</option>
+                <option value="Multiple failed login attempts">Multiple failed login attempts</option>
+                <option value="Violation of terms">Violation of terms</option>
+                <option value="Under investigation">Under investigation</option>
+                <option value="Customer requested account closure">Customer requested account closure</option>
+            </select>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel-m" onclick="closeModal('blockModal')">Cancel</button>
+            <button class="btn-submit-m" onclick="confirmBlock()">Block Account</button>
+        </div>
+    </div>
+</div>
+
+<!-- REJECT APPEAL MODAL — ADDED -->
+<div id="rejectAppealModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">❌ Reject Appeal</div>
+        <div class="form-grp">
+            <label class="form-lbl">Reason for Rejection</label>
+            <select class="form-inp-m" id="rejectAppealReason">
+                <option value="Insufficient evidence provided">Insufficient evidence provided</option>
+                <option value="Violation confirmed after review">Violation confirmed after review</option>
+                <option value="Account remains under investigation">Account remains under investigation</option>
+                <option value="Appeal does not meet criteria">Appeal does not meet criteria</option>
+            </select>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel-m" onclick="closeModal('rejectAppealModal')">Cancel</button>
+            <button class="btn-submit-m" onclick="confirmRejectAppeal()">Reject Appeal</button>
+        </div>
+    </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div id="deleteModal" class="modal">
+    <div class="confirm-box">
+        <div class="confirm-ico">⚠️</div>
+        <div class="confirm-ttl">Delete User?</div>
+        <div class="confirm-desc" id="deleteDesc">Are you sure? This cannot be undone.</div>
+        <div class="confirm-btns">
+            <button class="btn-conf-no" onclick="closeModal('deleteModal')">Cancel</button>
+            <button class="btn-conf-yes" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8081';
+    let adminId = null;
+    let allUsers = [], filteredUsers = [], allTxns = [], allFDs = [], allGold = [];
+    let userToDelete = null, userToBlock = null;
+    let currentPage = 1;
+    const perPage = 10;
+    let currentSort = 'id', currentOrder = 'asc';
+
+    function init() {
+        const role = localStorage.getItem('role');
+        const id   = localStorage.getItem('userId');
+        if (!id || role !== 'admin') { location.href = 'loginf.html'; return; }
+        adminId = id;
+        loadAll();
+        loadNotifications();
+        setInterval(loadNotifications, 30000);
+    }
+
+    async function loadAll() {
+        await Promise.all([loadUsers(currentSort, currentOrder), loadTxns(), loadFDs(), loadGold(), loadAppeals()]);
+        buildOverview();
+    }
+
+    function nav(name, el) {
+        document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('sec-' + name).classList.add('active');
+        el.classList.add('active');
+    }
+
+    function buildOverview() {
+        const totalBal  = allUsers.reduce((s,u) => s + (u.balance||0), 0);
+        const avgBal    = allUsers.length ? totalBal / allUsers.length : 0;
+        const activeFDs = allFDs.filter(f => f.status === 'ACTIVE').length;
+        const pendFDs   = allFDs.filter(f => f.status === 'PENDING').length;
+        const fdInv     = allFDs.filter(f => f.status === 'ACTIVE').reduce((s,f) => s + f.amount, 0);
+        const activeG   = allGold.filter(g => g.status === 'ACTIVE').length;
+        document.getElementById('ovUsers').textContent   = allUsers.length;
+        document.getElementById('ovBalance').textContent = totalBal.toLocaleString('en-IN');
+        document.getElementById('ovAvg').textContent     = avgBal.toFixed(0);
+        document.getElementById('ovTxns').textContent    = allTxns.length;
+        document.getElementById('ovFDs').textContent     = activeFDs;
+        document.getElementById('ovFDVal').textContent   = fdInv.toLocaleString('en-IN');
+        document.getElementById('ovPendFD').textContent  = pendFDs;
+        document.getElementById('ovGold').textContent    = activeG;
+    }
+
+    /* ── USERS ── */
+    async function loadUsers(sortBy, order) {
+        sortBy = sortBy || currentSort;
+        order  = order  || currentOrder;
+        try {
+            const res = await fetch(`${API}/users?sortBy=${sortBy}&order=${order}`);
+            allUsers = await res.json();
+            filteredUsers = [...allUsers];
+            currentPage = 1;
+            renderUsers();
+            renderBlocked(); // ADDED — update blocked section too
+        } catch { showMsg('Failed to load users', 'error'); }
+    }
+
+    function renderUsers() {
+        document.getElementById('userCount').textContent = filteredUsers.length;
+        const tbody = document.getElementById('usersTbody');
+        if (!filteredUsers.length) {
+            tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">No users found</div></div></td></tr>`;
+            document.getElementById('usersPagination').innerHTML = '';
+            return;
+        }
+        const total = Math.ceil(filteredUsers.length / perPage);
+        const start = (currentPage - 1) * perPage;
+        const page  = filteredUsers.slice(start, start + perPage);
+
+        tbody.innerHTML = page.map(u => {
+            const isBlocked  = u.status === 'BLOCKED';
+            const statusBadge = u.role === 'customer'
+                ? (isBlocked ? `<span class="badge badge-red">BLOCKED</span>` : `<span class="badge badge-green">ACTIVE</span>`)
+                : '—';
+
+            // block/unblock only for customers — delete only for blocked customers
+            const actions = u.role === 'customer'
+                ? `<div class="action-btns">
+                    <button class="tbl-btn tbl-btn-view" onclick="viewUser(${u.id})">👁️ View</button>
+                    ${isBlocked
+                        ? `<button class="tbl-btn tbl-btn-unblock" onclick="unblockUser(${u.id},'${u.username}')">🔓 Unblock</button>
+                           <button class="tbl-btn tbl-btn-delete"  onclick="openDelete(${u.id},'${u.name||u.username}')">🗑️ Delete</button>`
+                        : `<button class="tbl-btn tbl-btn-block" onclick="openBlock(${u.id},'${u.username}')">🔒 Block</button>`
+                    }
+                   </div>`
+                : `<div class="action-btns"><button class="tbl-btn tbl-btn-view" onclick="viewUser(${u.id})">👁️ View</button></div>`;
+
+            return `<tr>
+                <td><span class="chip-id">#${u.id}</span></td>
+                <td style="font-weight:600;color:var(--t1)">${u.name||'—'}</td>
+                <td>@${u.username}</td>
+                <td style="font-size:12px;color:var(--t3)">${u.email||'—'}</td>
+                <td><span class="badge ${u.role==='admin'?'badge-red':u.role==='bank'?'badge-amber':'badge-cyan'}">${(u.role||'').toUpperCase()}</span></td>
+                <td style="font-family:var(--font-mono);color:#6ee7b7;font-weight:700">₹${parseFloat(u.balance||0).toLocaleString('en-IN')}</td>
+                <td>${statusBadge}</td>
+                <td>${actions}</td>
+            </tr>`;
+        }).join('');
+
+        if (total > 1) {
+            let html = '';
+            if (currentPage > 1) html += `<button onclick="goPage(${currentPage-1})">← Prev</button>`;
+            for (let i=1; i<=total; i++) {
+                if (i===currentPage) html += `<button class="active">${i}</button>`;
+                else if (i<=3||i>=total-2||(i>=currentPage-1&&i<=currentPage+1)) html += `<button onclick="goPage(${i})">${i}</button>`;
+                else if (i===4||i===total-3) html += `<button disabled>…</button>`;
+            }
+            if (currentPage < total) html += `<button onclick="goPage(${currentPage+1})">Next →</button>`;
+            document.getElementById('usersPagination').innerHTML = html;
+        } else { document.getElementById('usersPagination').innerHTML = ''; }
+    }
+
+    /* ── BLOCKED USERS — ADDED ── */
+    function renderBlocked() {
+        const blocked = allUsers.filter(u => u.status === 'BLOCKED');
+        document.getElementById('blockedCount').textContent = blocked.length;
+        const tbody = document.getElementById('blockedTbody');
+        if (!blocked.length) {
+            tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">No blocked users</div></div></td></tr>`;
+            return;
+        }
+        tbody.innerHTML = blocked.map(u => `<tr>
+            <td><span class="chip-id">#${u.id}</span></td>
+            <td style="font-weight:600;color:var(--t1)">${u.name||'—'}</td>
+            <td>@${u.username}</td>
+            <td style="font-size:12px;color:var(--t3)">${u.email||'—'}</td>
+            <td style="font-family:var(--font-mono);color:#fca5a5;font-weight:700">₹${parseFloat(u.balance||0).toLocaleString('en-IN')}</td>
+            <td style="font-size:12px;color:#fcd34d">${u.blockReason||'—'}</td>
+            <td><div class="action-btns">
+                <button class="tbl-btn tbl-btn-unblock" onclick="unblockUser(${u.id},'${u.username}')">🔓 Unblock</button>
+                <button class="tbl-btn tbl-btn-delete"  onclick="openDelete(${u.id},'${u.name||u.username}')">🗑️ Delete</button>
+            </div></td>
+        </tr>`).join('');
+    }
+
+    /* ── BLOCK — ADDED ── */
+    function openBlock(userId, username) {
+        userToBlock = userId;
+        document.getElementById('blockModal').classList.add('show');
+    }
+
+    async function confirmBlock() {
+        const reason = document.getElementById('blockReason').value;
+        try {
+            const res = await fetch(`${API}/block-user/${userToBlock}/admin/${adminId}`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ reason })
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            closeModal('blockModal');
+            if (res.ok) loadUsers(currentSort, currentOrder);
+        } catch { showMsg('Server error', 'error'); }
+        userToBlock = null;
+    }
+
+    /* ── UNBLOCK — ADDED ── */
+    async function unblockUser(userId, username) {
+        if (!confirm(`Unblock @${username}?`)) return;
+        try {
+            const res = await fetch(`${API}/unblock-user/${userId}/admin/${adminId}`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({})
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            if (res.ok) loadUsers(currentSort, currentOrder);
+        } catch { showMsg('Server error', 'error'); }
+    }
+
+    function goPage(p) { currentPage = p; renderUsers(); }
+
+    function applySort() {
+        currentSort  = document.getElementById('sortBy').value;
+        currentOrder = document.getElementById('sortOrder').value;
+        loadUsers(currentSort, currentOrder);
+    }
+
+    async function searchUsers() {
+        const term = document.getElementById('userSearch').value.trim();
+        if (!term) { loadUsers(currentSort, currentOrder); return; }
+        try {
+            const res = await fetch(`${API}/users/${encodeURIComponent(term)}`);
+            filteredUsers = await res.json();
+            currentPage = 1;
+            renderUsers();
+        } catch { showMsg('Search failed', 'error'); }
+    }
+
+    function viewUser(id) {
+        const u = allUsers.find(u => u.id === id);
+        if (!u) return;
+        document.getElementById('viewContent').innerHTML = `
+            <div class="detail-row"><span class="detail-lbl">ID</span><span class="detail-val">#${u.id}</span></div>
+            <div class="detail-row"><span class="detail-lbl">Name</span><span class="detail-val">${u.name||'—'}</span></div>
+            <div class="detail-row"><span class="detail-lbl">Username</span><span class="detail-val">@${u.username}</span></div>
+            <div class="detail-row"><span class="detail-lbl">Email</span><span class="detail-val">${u.email||'—'}</span></div>
+            <div class="detail-row"><span class="detail-lbl">Role</span><span class="detail-val"><span class="badge ${u.role==='admin'?'badge-red':'badge-cyan'}">${(u.role||'').toUpperCase()}</span></span></div>
+            <div class="detail-row"><span class="detail-lbl">Balance</span><span class="detail-val" style="color:#6ee7b7;font-family:var(--font-mono)">₹${parseFloat(u.balance||0).toLocaleString('en-IN')}</span></div>
+            <div class="detail-row"><span class="detail-lbl">Status</span><span class="detail-val"><span class="badge ${u.status==='BLOCKED'?'badge-red':'badge-green'}">${u.status||'ACTIVE'}</span></span></div>
+            ${u.blockReason ? `<div class="detail-row"><span class="detail-lbl">Block Reason</span><span class="detail-val" style="color:#fcd34d">${u.blockReason}</span></div>` : ''}`;
+        document.getElementById('viewModal').classList.add('show');
+    }
+
+    function openAddModal() {
+        ['addName','addUsername','addEmail','addPassword','addBalance'].forEach(id => document.getElementById(id).value='');
+        document.getElementById('addRole').value = '';
+        document.getElementById('addModal').classList.add('show');
+    }
+
+    async function addUser() {
+        const name     = document.getElementById('addName').value.trim();
+        const username = document.getElementById('addUsername').value.trim();
+        const email    = document.getElementById('addEmail').value.trim();
+        const password = document.getElementById('addPassword').value.trim();
+        const balance  = parseFloat(document.getElementById('addBalance').value);
+        const role     = document.getElementById('addRole').value;
+        if (!name||!username||!email||!password||isNaN(balance)||!role) { showMsg('Please fill all fields', 'error'); return; }
+        if (balance < 0) { showMsg('Balance cannot be negative', 'error'); return; }
+        const pwErr = validatePassword(password);
+        if (pwErr) { showMsg(pwErr, 'error'); return; }
+        try {
+            const res = await fetch(`${API}/add/${adminId}`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ id:0, name, username, email, password, balance, role })
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            closeModal('addModal');
+            if (res.ok) loadUsers(currentSort, currentOrder);
+        } catch { showMsg('Server error', 'error'); }
+    }
+
+    function openDelete(id, name) {
+        userToDelete = id;
+        document.getElementById('deleteDesc').textContent = `Are you sure you want to delete "${name}"? This cannot be undone.`;
+        document.getElementById('deleteModal').classList.add('show');
+    }
+
+    async function confirmDelete() {
+        if (!userToDelete) return;
+        try {
+            const res = await fetch(`${API}/delete-user/${userToDelete}/admin/${adminId}`, { method:'DELETE' });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            closeModal('deleteModal');
+            if (res.ok) { loadUsers(currentSort, currentOrder); buildOverview(); }
+        } catch { showMsg('Server error', 'error'); }
+        userToDelete = null;
+    }
+
+    /* ── TRANSACTIONS ── */
+    async function loadTxns() {
+        try {
+            const res = await fetch(`${API}/admin/transactions`);
+            allTxns = await res.json();
+            renderTxns(allTxns);
+        } catch { showMsg('Failed to load transactions', 'error'); }
+    }
+
+    function renderTxns(list) {
+        document.getElementById('txnCount').textContent = list.length;
+        const tbody = document.getElementById('txnsTbody');
+        if (!list.length) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">🔁</div><div class="empty-txt">No transactions</div></div></td></tr>`; return; }
+        tbody.innerHTML = list.map(t => {
+            const type  = (t.type||'').toUpperCase();
+            const isPos = type==='DEPOSIT'||type==='TRANSFER_RECEIVED';
+            const bc    = isPos?'badge-green':type.includes('TRANSFER')?'badge-indigo':type.includes('FD')||type.includes('GOLD')?'badge-amber':'badge-red';
+            const date  = t.date ? new Date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+            return `<tr>
+                <td><span class="chip-id">#${t.id}</span></td>
+                <td style="font-weight:600;color:var(--t1)">@${t.username||'—'}</td>
+                <td><span class="badge ${bc}">${type}</span></td>
+                <td style="font-family:var(--font-mono);font-weight:700;color:${isPos?'#6ee7b7':'#fca5a5'}">₹${parseFloat(t.amount||0).toLocaleString('en-IN')}</td>
+                <td style="font-family:var(--font-mono)">₹${parseFloat(t.currBalance||0).toLocaleString('en-IN')}</td>
+                <td style="color:var(--t3);font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis">${t.description||'—'}</td>
+                <td style="color:var(--t3);font-size:12px">${date}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function filterTxns(val) {
+        renderTxns(allTxns.filter(t =>
+            t.username?.toLowerCase().includes(val.toLowerCase()) ||
+            t.type?.toLowerCase().includes(val.toLowerCase())
+        ));
+    }
+
+    /* ── FDs ── */
+    async function loadFDs() {
+        try {
+            const res = await fetch(`${API}/fd/all`);
+            allFDs = await res.json();
+            renderFDs(allFDs);
+        } catch { showMsg('Failed to load FDs', 'error'); }
+    }
+
+    function renderFDs(list) {
+        document.getElementById('fdCount').textContent = list.length;
+        const tbody = document.getElementById('fdsTbody');
+        if (!list.length) { tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-ico">🏦</div><div class="empty-txt">No FDs found</div></div></td></tr>`; return; }
+        tbody.innerHTML = list.map(f => {
+            const s  = (f.status||'').toUpperCase();
+            const bc = s==='ACTIVE'?'badge-green':s==='PENDING'?'badge-amber':s==='MATURED'?'badge-indigo':s==='BROKEN'||s==='REJECTED'?'badge-red':'badge-gray';
+            const date = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+            return `<tr>
+                <td><span class="chip-id">#${f.id}</span></td>
+                <td style="font-family:var(--font-mono)">User #${f.userId}</td>
+                <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(f.amount||0).toLocaleString('en-IN')}</td>
+                <td>${f.durationMonths} months</td>
+                <td>${f.interestRate}%</td>
+                <td style="color:#6ee7b7;font-family:var(--font-mono)">₹${parseFloat(f.maturityAmount||0).toLocaleString('en-IN')}</td>
+                <td><span class="badge ${bc}">${s}</span></td>
+                <td style="color:var(--t3);font-size:12px">${date}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    /* ── GOLD ── */
+    async function loadGold() {
+        try {
+            const res = await fetch(`${API}/gold/all`);
+            allGold = await res.json();
+            renderGold(allGold);
+        } catch { showMsg('Failed to load gold', 'error'); }
+    }
+
+    function renderGold(list) {
+        document.getElementById('goldCount').textContent = list.length;
+        const tbody = document.getElementById('goldTbody');
+        if (!list.length) { tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">🥇</div><div class="empty-txt">No gold holdings</div></div></td></tr>`; return; }
+        tbody.innerHTML = list.map(g => {
+            const s  = (g.status||'').toUpperCase();
+            const bc = s==='ACTIVE'?'badge-green':s==='PENDING'?'badge-amber':s==='REDEEMED'?'badge-indigo':s==='REJECTED'?'badge-red':s==='REDEEM_REQUESTED'?'badge-indigo':'badge-gray';
+            const date = g.createdAt ? new Date(g.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+            return `<tr>
+                <td><span class="chip-id">#${g.id}</span></td>
+                <td style="font-family:var(--font-mono)">User #${g.userId}</td>
+                <td style="font-weight:700;color:#fcd34d">${g.grams}g</td>
+                <td style="font-family:var(--font-mono)">₹${parseFloat(g.pricePerGram||0).toLocaleString('en-IN')}</td>
+                <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(g.totalAmount||0).toLocaleString('en-IN')}</td>
+                <td><span class="badge ${bc}">${s.replace('_',' ')}</span></td>
+                <td style="color:var(--t3);font-size:12px">${date}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    /* ── APPEALS — ADDED ── */
+    let allAppeals = [], appealToReject = null;
+
+    async function loadAppeals() {
+        try {
+            const res = await fetch(`${API}/appeal/all`);
+            allAppeals = await res.json();
+            renderAppeals();
+        } catch { showMsg('Failed to load appeals', 'error'); }
+    }
+
+    function renderAppeals() {
+        const pending  = allAppeals.filter(a => a.status === 'PENDING').length;
+        const approved = allAppeals.filter(a => a.status === 'APPROVED').length;
+        const rejected = allAppeals.filter(a => a.status === 'REJECTED').length;
+        document.getElementById('appealPending').textContent  = pending;
+        document.getElementById('appealApproved').textContent = approved;
+        document.getElementById('appealRejected').textContent = rejected;
+        document.getElementById('appealCount').textContent    = allAppeals.length;
+
+        const tbody = document.getElementById('appealsTbody');
+        if (!allAppeals.length) {
+            tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">📬</div><div class="empty-txt">No appeals yet</div></div></td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = allAppeals.map(a => {
+            const s  = (a.status || 'PENDING').toUpperCase();
+            const bc = s === 'PENDING' ? 'badge-amber' : s === 'APPROVED' ? 'badge-green' : 'badge-red';
+            const date = a.createdAt ? new Date(a.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+            const actions = s === 'PENDING'
+                ? `<div class="action-btns">
+                    <button class="tbl-btn tbl-btn-unblock" onclick="approveAppeal(${a.id},${a.userId})">✅ Approve</button>
+                    <button class="tbl-btn tbl-btn-delete"  onclick="openRejectAppeal(${a.id})">❌ Reject</button>
+                   </div>`
+                : `<span style="font-size:12px;color:var(--t3)">${s === 'APPROVED' ? '✅ Approved' : '❌ Rejected'}</span>`;
+
+            return `<tr>
+                <td><span class="chip-id">#${a.id}</span></td>
+                <td style="font-family:var(--font-mono);color:var(--t1)">User #${a.userId}</td>
+                <td style="font-size:12.5px;color:#fcd34d;max-width:160px;white-space:normal">${a.reason || '—'}</td>
+                <td style="font-size:12px;color:var(--t2);max-width:200px;white-space:normal;line-height:1.5">${a.message || '—'}</td>
+                <td><span class="badge ${bc}">${s}</span></td>
+                <td style="color:var(--t3);font-size:12px">${date}</td>
+                <td>${actions}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function approveAppeal(appealId, userId) {
+        if (!confirm('Approve this appeal and unblock the user?')) return;
+        try {
+            const res = await fetch(`${API}/appeal/approve/${appealId}/admin/${adminId}`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({})
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            if (res.ok) { loadAppeals(); loadUsers(currentSort, currentOrder); }
+        } catch { showMsg('Server error', 'error'); }
+    }
+
+    function openRejectAppeal(appealId) {
+        appealToReject = appealId;
+        document.getElementById('rejectAppealModal').classList.add('show');
+    }
+
+    async function confirmRejectAppeal() {
+        const reason = document.getElementById('rejectAppealReason').value;
+        try {
+            const res = await fetch(`${API}/appeal/reject/${appealToReject}/admin/${adminId}`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ reason })
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            closeModal('rejectAppealModal');
+            if (res.ok) loadAppeals();
+        } catch { showMsg('Server error', 'error'); }
+        appealToReject = null;
+    }
+
+    /* ── NOTIFICATIONS — ADDED ── */
+    async function loadNotifications() {
+        try {
+            const res    = await fetch(`${API}/notifications/${adminId}`);
+            const notifs = await res.json();
+            const unread = notifs.filter(n => !n.isRead);
+            document.getElementById('bellDot').classList.toggle('show', unread.length > 0);
+            const list = document.getElementById('notifList');
+            if (!notifs.length) { list.innerHTML = `<div class="notif-empty">🔕 No notifications yet</div>`; return; }
+            list.innerHTML = notifs.map(n => {
+                const time = n.createdAt ? new Date(n.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+                return `<div class="notif-item ${n.isRead?'':'unread'}" onclick="markRead(${n.id},this)">
+                    <div class="notif-ico">🔔</div>
+                    <div><div class="notif-msg">${n.message}</div><div class="notif-time">${time}</div></div>
+                </div>`;
+            }).join('');
+        } catch {}
+    }
+
+    async function markRead(id, el) {
+        try {
+            await fetch(`${API}/notifications/mark-read/${id}`, { method:'POST' });
+            el.classList.remove('unread');
+            document.getElementById('bellDot').classList.toggle('show',
+                document.querySelectorAll('.notif-item.unread').length > 0);
+        } catch {}
+    }
+
+    async function markAllRead() {
+        try {
+            await fetch(`${API}/notifications/mark-all-read/${adminId}`, { method:'POST' });
+            document.querySelectorAll('.notif-item').forEach(i => i.classList.remove('unread'));
+            document.getElementById('bellDot').classList.remove('show');
+        } catch {}
+    }
+
+    function toggleNotif() { document.getElementById('notifDropdown').classList.toggle('show'); }
+
+    /* ── HELPERS ── */
+    function validatePassword(pwd) {
+        if (pwd.length < 8) return "Password must be at least 8 characters.";
+        if (!/[A-Z]/.test(pwd)) return "Password must have at least one uppercase letter.";
+        if (!/[0-9]/.test(pwd)) return "Password must have at least one number.";
+        if (!/[^A-Za-z0-9]/.test(pwd)) return "Password must have at least one special character.";
+        return null;
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function showMsg(text, type) {
+        const el = document.getElementById('msg');
+        el.textContent = text; el.className = `msg ${type} show`;
+        setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function logout() { localStorage.clear(); location.href = 'loginf.html'; }
+
+    document.addEventListener('click', e => {
+        ['viewModal','addModal','deleteModal','blockModal','rejectAppealModal'].forEach(id => {
+            if (e.target === document.getElementById(id)) closeModal(id);
+        });
+        const bell = document.getElementById('bellBtn');
+        const drop = document.getElementById('notifDropdown');
+        if (bell && drop && !bell.contains(e.target) && !drop.contains(e.target))
+            drop.classList.remove('show');
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

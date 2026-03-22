@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Panel | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --teal:#14b8a6; --teal2:#0d9488; --teal3:#99f6e4;
+            --emerald:#10b981; --cyan:#22d3ee;
+            --t1:#ffffff; --t2:#dde6f5; --t3:#a8bbd4;
+            --surface:rgba(4,24,24,0.85);
+            --raised:rgba(4,30,30,0.7);
+            --border:rgba(20,184,166,0.15);
+            --border-hi:rgba(20,184,166,0.4);
+            --font-mono:'Courier New','Consolas',monospace;
+        }
+
+        html, body {
+            font-family:'DM Sans',system-ui,sans-serif;
+            -webkit-font-smoothing:antialiased;
+            background:radial-gradient(ellipse at top left,#042f2e 0%,#021a19 40%,#020617 100%);
+            min-height:100vh; color:var(--t1); overflow-x:hidden;
+        }
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                radial-gradient(1px 1px at 15% 20%,rgba(255,255,255,0.4) 0%,transparent 100%),
+                radial-gradient(1px 1px at 80% 10%,rgba(255,255,255,0.3) 0%,transparent 100%),
+                radial-gradient(1px 1px at 50% 65%,rgba(255,255,255,0.25) 0%,transparent 100%),
+                radial-gradient(1px 1px at 88% 48%,rgba(255,255,255,0.3) 0%,transparent 100%);
+        }
+        body::after {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                linear-gradient(rgba(20,184,166,0.04) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(20,184,166,0.04) 1px,transparent 1px);
+            background-size:52px 52px;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position:sticky; top:0; z-index:100;
+            height:62px; padding:0 40px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,6,23,0.80); backdrop-filter:blur(20px);
+            border-bottom:1px solid rgba(20,184,166,0.2);
+        }
+        .nav-brand { display:flex; align-items:center; gap:12px; }
+        .nav-logo {
+            width:36px; height:36px; border-radius:10px;
+            background:linear-gradient(135deg,#14b8a6,#0d9488);
+            display:flex; align-items:center; justify-content:center;
+            font-size:17px; animation:glow 3s ease-in-out infinite;
+        }
+        @keyframes glow { 0%,100%{box-shadow:0 0 18px rgba(20,184,166,0.5)} 50%{box-shadow:0 0 34px rgba(20,184,166,0.8)} }
+        .nav-name { font-family:'DM Serif Display',serif; font-size:19px; color:var(--t1); }
+        .nav-sub  { font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; }
+        .nav-badge { padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700; background:rgba(20,184,166,0.15); color:#99f6e4; border:1px solid rgba(20,184,166,0.35); }
+        .btn-logout { padding:8px 18px; border-radius:9px; background:transparent; border:1px solid rgba(20,184,166,0.3); color:#5eead4; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.18s; }
+        .btn-logout:hover { background:rgba(20,184,166,0.1); }
+
+        /* ── BELL NOTIFICATION ── */
+        .bell-wrap { position:relative; }
+        .bell-btn {
+            width:38px; height:38px; border-radius:10px;
+            border:1px solid rgba(20,184,166,0.25);
+            background:rgba(20,184,166,0.08);
+            display:flex; align-items:center; justify-content:center;
+            font-size:17px; cursor:pointer; transition:all 0.18s;
+            position:relative;
+        }
+        .bell-btn:hover { background:rgba(20,184,166,0.15); border-color:rgba(20,184,166,0.45); }
+
+        /* red dot for unread */
+        .bell-dot {
+            position:absolute; top:6px; right:6px;
+            width:8px; height:8px; border-radius:50%;
+            background:#ef4444; border:2px solid rgba(2,6,23,0.9);
+            display:none;
+        }
+        .bell-dot.show { display:block; }
+
+        /* dropdown */
+        .notif-dropdown {
+            position:absolute; top:46px; right:0; width:320px;
+            background:rgba(2,18,18,0.98);
+            border:1px solid rgba(20,184,166,0.3);
+            border-radius:16px; overflow:hidden;
+            box-shadow:0 20px 60px rgba(0,0,0,0.7);
+            display:none; z-index:300;
+            animation:dropIn 0.2s ease;
+        }
+        .notif-dropdown.show { display:block; }
+        @keyframes dropIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+        .notif-header {
+            padding:14px 16px;
+            border-bottom:1px solid rgba(20,184,166,0.15);
+            display:flex; align-items:center; justify-content:space-between;
+        }
+        .notif-header-title { font-size:13px; font-weight:700; color:var(--t1); }
+        .notif-mark-all {
+            font-size:11px; color:#5eead4; cursor:pointer;
+            background:none; border:none; font-family:'DM Sans',sans-serif;
+        }
+        .notif-mark-all:hover { color:#99f6e4; }
+
+        .notif-list { max-height:320px; overflow-y:auto; }
+        .notif-list::-webkit-scrollbar { width:3px; }
+        .notif-list::-webkit-scrollbar-thumb { background:rgba(20,184,166,0.3); border-radius:2px; }
+
+        .notif-item {
+            padding:13px 16px;
+            border-bottom:1px solid rgba(20,184,166,0.07);
+            cursor:pointer; transition:background 0.15s;
+            display:flex; align-items:flex-start; gap:10px;
+        }
+        .notif-item:hover { background:rgba(20,184,166,0.06); }
+        .notif-item.unread { background:rgba(20,184,166,0.05); border-left:3px solid #14b8a6; }
+        .notif-item:last-child { border-bottom:none; }
+        .notif-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+        .notif-msg  { font-size:12.5px; color:var(--t2); line-height:1.5; flex:1; }
+        .notif-time { font-size:11px; color:var(--t3); margin-top:3px; }
+
+        .notif-empty { padding:32px 16px; text-align:center; color:var(--t3); font-size:13px; }
+        .notif-empty-ico { font-size:28px; margin-bottom:8px; }
+
+        /* ── MSG ── */
+        .msg { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:9999; padding:12px 24px; border-radius:12px; font-size:13.5px; font-weight:600; display:none; box-shadow:0 8px 32px rgba(0,0,0,0.5); white-space:nowrap; }
+        .msg.show    { display:block; }
+        .msg.success { background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.35); }
+        .msg.error   { background:rgba(239,68,68,0.18);  color:#fca5a5; border:1px solid rgba(239,68,68,0.35); }
+
+        /* ── SHELL ── */
+        .shell { position:relative; z-index:1; display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 62px); }
+
+        /* ── SIDEBAR ── */
+        .sidebar { background:rgba(2,20,20,0.95); border-right:1px solid rgba(20,184,166,0.15); backdrop-filter:blur(24px); padding:24px 14px; display:flex; flex-direction:column; gap:4px; position:sticky; top:62px; height:calc(100vh - 62px); overflow-y:auto; }
+
+        .sb-bank-info { padding:16px; border-radius:14px; margin-bottom:16px; background:rgba(20,184,166,0.08); border:1px solid rgba(20,184,166,0.25); text-align:center; }
+        .sb-bank-avatar { width:48px; height:48px; border-radius:14px; margin:0 auto 10px; background:linear-gradient(135deg,#14b8a6,#0d9488); display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow:0 0 24px rgba(20,184,166,0.5); animation:glow 3s ease-in-out infinite; }
+        .sb-bank-name { font-family:'DM Serif Display',serif; font-size:16px; color:var(--t1); }
+        .sb-bank-role { font-size:11px; color:#5eead4; margin-top:3px; text-transform:uppercase; letter-spacing:0.8px; }
+
+        .sb-divider { height:1px; background:rgba(20,184,166,0.12); margin:8px 0; }
+
+        .sb-item { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:11px; cursor:pointer; transition:all 0.18s; border:1px solid transparent; color:var(--t2); font-size:13.5px; font-weight:500; user-select:none; }
+        .sb-item:hover { background:rgba(20,184,166,0.06); color:var(--t1); }
+        .sb-item.active { background:rgba(20,184,166,0.14); border-color:rgba(20,184,166,0.35); color:#99f6e4; }
+        .sb-icon { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; background:rgba(255,255,255,0.04); }
+        .sb-item.active .sb-icon { background:rgba(20,184,166,0.18); }
+
+        .sb-count { margin-left:auto; background:rgba(20,184,166,0.2); color:#99f6e4; border:1px solid rgba(20,184,166,0.3); border-radius:20px; padding:2px 8px; font-size:11px; font-weight:700; font-family:var(--font-mono); }
+
+        .sb-bottom { margin-top:auto; padding-top:16px; border-top:1px solid rgba(20,184,166,0.12); }
+
+        /* ── CONTENT ── */
+        .content { padding:32px 36px 60px; overflow-y:auto; }
+        .sec { display:none; }
+        .sec.active { display:block; }
+
+        /* ── PAGE HEADER ── */
+        .page-hdr { margin-bottom:24px; }
+        .page-title { font-family:'DM Serif Display',serif; font-size:28px; color:var(--t1); margin-bottom:4px; }
+        .page-sub   { font-size:13.5px; color:var(--t2); }
+
+        /* ── STAT CARDS ── */
+        .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px; }
+        .stat-card { padding:22px; border-radius:18px; background:var(--surface); border:1px solid var(--border); backdrop-filter:blur(16px); transition:all 0.2s; position:relative; overflow:hidden; }
+        .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; border-radius:0 0 18px 18px; opacity:0; transition:opacity 0.2s; background:linear-gradient(90deg,#14b8a6,#22d3ee); }
+        .stat-card:hover { transform:translateY(-2px); border-color:var(--border-hi); }
+        .stat-card:hover::after { opacity:1; }
+        .stat-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .stat-lbl { font-size:11px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.7px; }
+        .stat-ico { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px; background:rgba(20,184,166,0.12); }
+        .stat-val { font-family:var(--font-mono); font-size:28px; font-weight:700; color:var(--t1); line-height:1; }
+
+        /* ── CHART CARD ── */
+        .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden; backdrop-filter:blur(16px); margin-bottom:28px; }
+        .chart-hdr { padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .chart-ttl { font-size:14px; font-weight:700; color:var(--t1); }
+        .chart-sub { font-size:12px; color:var(--t3); }
+        .chart-body { padding:20px 22px; }
+
+        /* ── TABLE ── */
+        .table-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden; backdrop-filter:blur(16px); margin-bottom:24px; }
+        .table-hdr { padding:16px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .table-ttl { font-size:14px; font-weight:700; color:var(--t1); }
+        .count-pill { background:var(--raised); border:1px solid var(--border); border-radius:20px; padding:3px 12px; font-size:12px; font-family:var(--font-mono); color:var(--t2); }
+        .tbl { width:100%; border-collapse:collapse; }
+        .tbl th { padding:11px 16px; text-align:left; font-size:10.5px; font-weight:700; color:var(--t3); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--border); background:rgba(255,255,255,0.02); white-space:nowrap; }
+        .tbl td { padding:12px 16px; font-size:13px; color:var(--t2); border-bottom:1px solid rgba(20,184,166,0.05); white-space:nowrap; }
+        .tbl tr:last-child td { border-bottom:none; }
+        .tbl tbody tr { transition:background 0.12s; }
+        .tbl tbody tr:hover td { background:rgba(20,184,166,0.04); }
+        .chip-id { font-family:var(--font-mono); font-size:11.5px; color:var(--t3); background:var(--raised); border:1px solid var(--border); padding:2px 8px; border-radius:5px; }
+
+        .badge { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
+        .badge-green  { background:rgba(16,185,129,0.14); color:#6ee7b7; border:1px solid rgba(16,185,129,0.25); }
+        .badge-amber  { background:rgba(245,158,11,0.14); color:#fcd34d; border:1px solid rgba(245,158,11,0.25); }
+        .badge-red    { background:rgba(239,68,68,0.14);  color:#fca5a5; border:1px solid rgba(239,68,68,0.25); }
+        .badge-teal   { background:rgba(20,184,166,0.14); color:#99f6e4; border:1px solid rgba(20,184,166,0.25); }
+        .badge-gray   { background:rgba(148,163,184,0.1); color:var(--t3); border:1px solid var(--border); }
+
+        .action-btns { display:flex; gap:6px; }
+        .tbl-btn { padding:5px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.15s; border:1px solid; }
+        .tbl-btn-approve { background:rgba(16,185,129,0.1); color:#6ee7b7; border-color:rgba(16,185,129,0.25); }
+        .tbl-btn-approve:hover { background:rgba(16,185,129,0.22); }
+        .tbl-btn-reject  { background:rgba(239,68,68,0.08); color:#fca5a5; border-color:rgba(239,68,68,0.18); }
+        .tbl-btn-reject:hover  { background:rgba(239,68,68,0.2); }
+        .tbl-btn-mature  { background:rgba(20,184,166,0.1); color:#99f6e4; border-color:rgba(20,184,166,0.25); }
+        .tbl-btn-mature:hover  { background:rgba(20,184,166,0.22); }
+
+        .empty { text-align:center; padding:48px 20px; }
+        .empty-ico { font-size:36px; margin-bottom:12px; opacity:0.5; }
+        .empty-txt { font-size:13.5px; color:var(--t2); }
+
+        /* ── MODALS ── */
+        .modal { position:fixed; inset:0; z-index:999; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.85); backdrop-filter:blur(10px); padding:20px; }
+        .modal.show { display:flex; }
+        .modal-box { background:rgba(2,20,20,0.98); border:1px solid rgba(20,184,166,0.3); border-radius:20px; padding:28px 26px 22px; width:100%; max-width:420px; box-shadow:0 30px 100px rgba(0,0,0,0.8); animation:pop 0.22s ease; position:relative; overflow:hidden; }
+        .modal-box::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,#14b8a6,#22d3ee); }
+        @keyframes pop { from{opacity:0;transform:scale(0.95) translateY(14px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .modal-ttl  { font-family:'DM Serif Display',serif; font-size:20px; color:var(--t1); margin-bottom:14px; }
+        .modal-desc { font-size:13.5px; color:var(--t2); margin-bottom:16px; line-height:1.6; }
+        .modal-inp  { width:100%; padding:11px 14px; border-radius:9px; background:rgba(255,255,255,0.05); border:1px solid rgba(20,184,166,0.2); color:var(--t1); font-family:'DM Sans',sans-serif; font-size:14px; outline:none; margin-bottom:16px; }
+        .modal-inp:focus { border-color:rgba(20,184,166,0.5); }
+        .modal-btns { display:flex; gap:10px; }
+        .btn-cancel-m { flex:1; padding:11px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:10px; color:var(--t2); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+        .btn-danger-m { flex:1; padding:11px; background:linear-gradient(135deg,#ef4444,#f43f5e); border:none; border-radius:10px; color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
+        .btn-teal-m   { flex:1; padding:11px; background:linear-gradient(135deg,#14b8a6,#0d9488); border:none; border-radius:10px; color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; }
+
+        @media(max-width:900px) {
+            .shell { grid-template-columns:1fr; }
+            .stat-grid { grid-template-columns:1fr 1fr; }
+            .content { padding:20px 16px 40px; }
+            nav { padding:0 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="msg" class="msg"></div>
+
+<nav>
+    <div class="nav-brand">
+        <div class="nav-logo">🏦</div>
+        <div><div class="nav-name">VBS</div><div class="nav-sub">Bank Control Panel</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+        <span class="nav-badge">BANK</span>
+
+        <!-- 🔔 BELL NOTIFICATION -->
+        <div class="bell-wrap">
+            <div class="bell-btn" id="bellBtn" onclick="toggleNotif()">
+                🔔
+                <div class="bell-dot" id="bellDot"></div>
+            </div>
+            <div class="notif-dropdown" id="notifDropdown">
+                <div class="notif-header">
+                    <span class="notif-header-title">Notifications</span>
+                    <button class="notif-mark-all" onclick="markAllRead()">Mark all read</button>
+                </div>
+                <div class="notif-list" id="notifList">
+                    <div class="notif-empty">
+                        <div class="notif-empty-ico">🔕</div>
+                        No notifications yet
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <aside class="sidebar">
+        <div class="sb-bank-info">
+            <div class="sb-bank-avatar">🏦</div>
+            <div class="sb-bank-name" id="bankName">VBS Bank</div>
+            <div class="sb-bank-role">Bank Officer</div>
+        </div>
+        <div class="sb-divider"></div>
+        <div class="sb-item active" id="nav-overview"     onclick="nav('overview',this)">    <div class="sb-icon">📊</div> Overview</div>
+        <div class="sb-item"        id="nav-fd-pending"   onclick="nav('fd-pending',this)">  <div class="sb-icon">🏦</div> FD Applications     <span class="sb-count" id="cntFDPend">0</span></div>
+        <div class="sb-item"        id="nav-fd-break"     onclick="nav('fd-break',this)">    <div class="sb-icon">🔓</div> FD Break Requests   <span class="sb-count" id="cntFDBreak">0</span></div>
+        <div class="sb-item"        id="nav-fd-active"    onclick="nav('fd-active',this)">   <div class="sb-icon">✅</div> Active FDs</div>
+        <div class="sb-item"        id="nav-gold-pending" onclick="nav('gold-pending',this)"><div class="sb-icon">🥇</div> Gold Applications   <span class="sb-count" id="cntGoldPend">0</span></div>
+        <div class="sb-item"        id="nav-gold-redeem"  onclick="nav('gold-redeem',this)"> <div class="sb-icon">💰</div> Gold Redeems        <span class="sb-count" id="cntGoldRedeem">0</span></div>
+        <div class="sb-bottom">
+            <button class="btn-logout" style="width:100%;padding:11px;border-radius:11px;" onclick="logout()">Logout</button>
+        </div>
+    </aside>
+
+    <!-- ══ CONTENT ══ -->
+    <div class="content">
+
+        <!-- ── OVERVIEW ── -->
+        <div id="sec-overview" class="sec active">
+            <div class="page-hdr">
+                <div class="page-title">Bank Overview</div>
+                <div class="page-sub">Live snapshot of all pending actions and transaction activity</div>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Pending FDs</span>   <div class="stat-ico">⏳</div></div><div class="stat-val" id="ovFDPend">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Active FDs</span>    <div class="stat-ico">🏦</div></div><div class="stat-val" id="ovFDActive">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Break Requests</span><div class="stat-ico">🔓</div></div><div class="stat-val" id="ovFDBreak">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Pending Gold</span>  <div class="stat-ico">🥇</div></div><div class="stat-val" id="ovGoldPend">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Active Gold</span>   <div class="stat-ico">✅</div></div><div class="stat-val" id="ovGoldActive">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Gold Redeems</span>  <div class="stat-ico">💰</div></div><div class="stat-val" id="ovGoldRedeem">—</div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">FD Invested</span>   <div class="stat-ico">💎</div></div><div class="stat-val">₹<span id="ovFDVal">—</span></div></div>
+                <div class="stat-card"><div class="stat-top"><span class="stat-lbl">Total Txns</span>    <div class="stat-ico">🔁</div></div><div class="stat-val" id="ovTxns">—</div></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-hdr">
+                    <div><div class="chart-ttl">Transaction Activity</div><div class="chart-sub">Daily transaction volume across all users</div></div>
+                </div>
+                <div class="chart-body"><canvas id="txnChart" height="100"></canvas></div>
+            </div>
+        </div>
+
+        <!-- ── FD PENDING ── -->
+        <div id="sec-fd-pending" class="sec">
+            <div class="page-hdr"><div class="page-title">FD Applications</div><div class="page-sub">Pending fixed deposit applications awaiting approval</div></div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Pending FD Applications</span><span class="count-pill">Total: <span id="fdPendCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>FD ID</th><th>User ID</th><th>Amount</th><th>Duration</th><th>Rate</th><th>Maturity Amount</th><th>Applied On</th><th>Actions</th></tr></thead>
+                        <tbody id="fdPendTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── FD BREAK ── -->
+        <div id="sec-fd-break" class="sec">
+            <div class="page-hdr"><div class="page-title">FD Break Requests</div><div class="page-sub">Customers requesting early break of their fixed deposits</div></div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Break Requests</span><span class="count-pill">Total: <span id="fdBreakCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>FD ID</th><th>User ID</th><th>Amount</th><th>Duration</th><th>Note</th><th>Actions</th></tr></thead>
+                        <tbody id="fdBreakTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── ACTIVE FDs ── -->
+        <div id="sec-fd-active" class="sec">
+            <div class="page-hdr"><div class="page-title">Active Fixed Deposits</div><div class="page-sub">All active FDs — mark as matured when tenure is complete</div></div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Active FDs</span><span class="count-pill">Total: <span id="fdActiveCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>FD ID</th><th>User ID</th><th>Amount</th><th>Duration</th><th>Maturity Amount</th><th>Created On</th><th>Actions</th></tr></thead>
+                        <tbody id="fdActiveTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── GOLD PENDING ── -->
+        <div id="sec-gold-pending" class="sec">
+            <div class="page-hdr"><div class="page-title">Gold Buy Applications</div><div class="page-sub">Pending gold purchase requests awaiting approval</div></div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Pending Gold Applications</span><span class="count-pill">Total: <span id="goldPendCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>User ID</th><th>Grams</th><th>Price/gram</th><th>Total Amount</th><th>Applied On</th><th>Actions</th></tr></thead>
+                        <tbody id="goldPendTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── GOLD REDEEM ── -->
+        <div id="sec-gold-redeem" class="sec">
+            <div class="page-hdr"><div class="page-title">Gold Redeem Requests</div><div class="page-sub">Customers requesting redemption of their gold holdings</div></div>
+            <div class="table-card">
+                <div class="table-hdr"><span class="table-ttl">Redeem Requests</span><span class="count-pill">Total: <span id="goldRedeemCount">0</span></span></div>
+                <div style="overflow-x:auto">
+                    <table class="tbl">
+                        <thead><tr><th>ID</th><th>User ID</th><th>Grams</th><th>Buy Price/g</th><th>Total Paid</th><th>Actions</th></tr></thead>
+                        <tbody id="goldRedeemTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- REJECT MODAL -->
+<div id="rejectModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">❌ Reject Request</div>
+        <div class="modal-desc" id="rejectDesc">Enter a reason for rejection.</div>
+        <input class="modal-inp" id="rejectReason" placeholder="Enter rejection reason...">
+        <div class="modal-btns">
+            <button class="btn-cancel-m" onclick="closeModal('rejectModal')">Cancel</button>
+            <button class="btn-danger-m" onclick="confirmReject()">Confirm Reject</button>
+        </div>
+    </div>
+</div>
+
+<!-- MATURE MODAL -->
+<div id="matureModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">✅ Mark as Matured?</div>
+        <div class="modal-desc" id="matureDesc">Are you sure this FD has completed its tenure?</div>
+        <div class="modal-btns">
+            <button class="btn-cancel-m" onclick="closeModal('matureModal')">Cancel</button>
+            <button class="btn-teal-m"   onclick="confirmMature()">Confirm Matured</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8081';
+    let bankId = null;
+    let rejectType = null, rejectId = null, matureFdId = null;
+    let txnChart = null;
+
+    /* ── INIT ── */
+    function init() {
+        const role = localStorage.getItem('role');
+        const id   = localStorage.getItem('userId');
+        if (!id || role !== 'bank') { location.href = 'loginf.html'; return; }
+        bankId = id;
+        loadAll();
+        loadNotifications();
+        // poll notifications every 30 seconds
+        setInterval(loadNotifications, 30000);
+    }
+
+    async function loadAll() {
+        await Promise.all([
+            loadFDPending(), loadFDBreak(), loadFDActive(),
+            loadGoldPending(), loadGoldRedeem(), loadTxnsForChart()
+        ]);
+    }
+
+    /* ── SIDEBAR NAV ── */
+    function nav(name, el) {
+        document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('sec-' + name).classList.add('active');
+        el.classList.add('active');
+    }
+
+    /* ════════════════════════════════
+       🔔 NOTIFICATION SYSTEM
+    ════════════════════════════════ */
+    async function loadNotifications() {
+        try {
+            const res   = await fetch(`${API}/notifications/${bankId}`);
+            const notifs = await res.json();
+
+            const unread = notifs.filter(n => !n.isRead);
+            const dot    = document.getElementById('bellDot');
+            dot.classList.toggle('show', unread.length > 0);
+
+            const list = document.getElementById('notifList');
+            if (!notifs.length) {
+                list.innerHTML = `<div class="notif-empty"><div class="notif-empty-ico">🔕</div>No notifications yet</div>`;
+                return;
+            }
+
+            list.innerHTML = notifs.map(n => {
+                const time = n.createdAt
+                    ? new Date(n.createdAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+                    : '';
+                const icon = getNotifIcon(n.type);
+                return `<div class="notif-item ${n.isRead ? '' : 'unread'}" onclick="markRead(${n.id}, this)">
+                    <div class="notif-icon">${icon}</div>
+                    <div>
+                        <div class="notif-msg">${n.message}</div>
+                        <div class="notif-time">${time}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        } catch {
+            // silent fail — notifications are non-critical
+        }
+    }
+
+    function getNotifIcon(type) {
+        const icons = {
+            'FD_APPLIED':       '🏦',
+            'FD_BREAK_REQUEST': '🔓',
+            'GOLD_APPLIED':     '🥇',
+            'GOLD_REDEEM':      '💰',
+            'TRANSFER':         '🔁',
+            'GENERAL':          '🔔'
+        };
+        return icons[type] || '🔔';
+    }
+
+    async function markRead(id, el) {
+        try {
+            await fetch(`${API}/notifications/mark-read/${id}`, { method:'POST' });
+            el.classList.remove('unread');
+            // recheck if any unread left
+            const items = document.querySelectorAll('.notif-item.unread');
+            document.getElementById('bellDot').classList.toggle('show', items.length > 0);
+        } catch {}
+    }
+
+    async function markAllRead() {
+        try {
+            await fetch(`${API}/notifications/mark-all-read/${bankId}`, { method:'POST' });
+            document.querySelectorAll('.notif-item').forEach(i => i.classList.remove('unread'));
+            document.getElementById('bellDot').classList.remove('show');
+        } catch {}
+    }
+
+    function toggleNotif() {
+        document.getElementById('notifDropdown').classList.toggle('show');
+    }
+
+    /* ── LOAD FD PENDING ── */
+    async function loadFDPending() {
+        try {
+            const res  = await fetch(`${API}/bank/fd/pending/${bankId}`);
+            const list = await res.json();
+            document.getElementById('cntFDPend').textContent   = list.length;
+            document.getElementById('fdPendCount').textContent = list.length;
+            document.getElementById('ovFDPend').textContent    = list.length;
+            const tbody = document.getElementById('fdPendTbody');
+            if (!list.length) { tbody.innerHTML = emptyRow(8,'🏦','No pending FD applications'); return; }
+            tbody.innerHTML = list.map(f => {
+                const date = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+                return `<tr>
+                    <td><span class="chip-id">#${f.id}</span></td>
+                    <td style="font-family:var(--font-mono)">User #${f.userId}</td>
+                    <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(f.amount).toLocaleString('en-IN')}</td>
+                    <td>${f.durationMonths} months</td>
+                    <td>${f.interestRate}%</td>
+                    <td style="color:#99f6e4;font-family:var(--font-mono)">₹${parseFloat(f.maturityAmount).toLocaleString('en-IN')}</td>
+                    <td style="color:var(--t3);font-size:12px">${date}</td>
+                    <td><div class="action-btns">
+                        <button class="tbl-btn tbl-btn-approve" onclick="approveFD(${f.id})">✓ Approve</button>
+                        <button class="tbl-btn tbl-btn-reject"  onclick="openReject('fd',${f.id},'FD #${f.id}')">✗ Reject</button>
+                    </div></td>
+                </tr>`;
+            }).join('');
+        } catch { showMsg('Failed to load FD applications','error'); }
+    }
+
+    /* ── LOAD FD BREAK ── */
+    async function loadFDBreak() {
+        try {
+            const res  = await fetch(`${API}/bank/fd/break-pending/${bankId}`);
+            const list = await res.json();
+            document.getElementById('cntFDBreak').textContent   = list.length;
+            document.getElementById('fdBreakCount').textContent = list.length;
+            document.getElementById('ovFDBreak').textContent    = list.length;
+            const tbody = document.getElementById('fdBreakTbody');
+            if (!list.length) { tbody.innerHTML = emptyRow(6,'🔓','No break requests'); return; }
+            tbody.innerHTML = list.map(f => `<tr>
+                <td><span class="chip-id">#${f.id}</span></td>
+                <td style="font-family:var(--font-mono)">User #${f.userId}</td>
+                <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(f.amount).toLocaleString('en-IN')}</td>
+                <td>${f.durationMonths} months</td>
+                <td style="font-size:12px;color:#fca5a5">Principal only — interest forfeited</td>
+                <td><button class="tbl-btn tbl-btn-approve" onclick="approveBreak(${f.id})">✓ Approve Break</button></td>
+            </tr>`).join('');
+        } catch { showMsg('Failed to load break requests','error'); }
+    }
+
+    /* ── LOAD ACTIVE FDs ── */
+    async function loadFDActive() {
+        try {
+            const res    = await fetch(`${API}/fd/all`);
+            const all    = await res.json();
+            const active = all.filter(f => f.status === 'ACTIVE');
+            document.getElementById('fdActiveCount').textContent = active.length;
+            document.getElementById('ovFDActive').textContent    = active.length;
+            document.getElementById('ovFDVal').textContent       = active.reduce((s,f) => s + f.amount,0).toLocaleString('en-IN');
+            const tbody = document.getElementById('fdActiveTbody');
+            if (!active.length) { tbody.innerHTML = emptyRow(7,'✅','No active FDs'); return; }
+            tbody.innerHTML = active.map(f => {
+                const date = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+                return `<tr>
+                    <td><span class="chip-id">#${f.id}</span></td>
+                    <td style="font-family:var(--font-mono)">User #${f.userId}</td>
+                    <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(f.amount).toLocaleString('en-IN')}</td>
+                    <td>${f.durationMonths} months</td>
+                    <td style="color:#99f6e4;font-family:var(--font-mono)">₹${parseFloat(f.maturityAmount).toLocaleString('en-IN')}</td>
+                    <td style="color:var(--t3);font-size:12px">${date}</td>
+                    <td><button class="tbl-btn tbl-btn-mature" onclick="openMature(${f.id})">🎯 Mark Matured</button></td>
+                </tr>`;
+            }).join('');
+        } catch { showMsg('Failed to load active FDs','error'); }
+    }
+
+    /* ── LOAD GOLD PENDING ── */
+    async function loadGoldPending() {
+        try {
+            const res  = await fetch(`${API}/bank/gold/pending/${bankId}`);
+            const list = await res.json();
+            document.getElementById('cntGoldPend').textContent   = list.length;
+            document.getElementById('goldPendCount').textContent = list.length;
+            document.getElementById('ovGoldPend').textContent    = list.length;
+            const tbody = document.getElementById('goldPendTbody');
+            if (!list.length) { tbody.innerHTML = emptyRow(7,'🥇','No pending gold applications'); return; }
+            tbody.innerHTML = list.map(g => {
+                const date = g.createdAt ? new Date(g.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '—';
+                return `<tr>
+                    <td><span class="chip-id">#${g.id}</span></td>
+                    <td style="font-family:var(--font-mono)">User #${g.userId}</td>
+                    <td style="font-weight:700;color:#fcd34d">${g.grams}g</td>
+                    <td style="font-family:var(--font-mono)">₹${parseFloat(g.pricePerGram).toLocaleString('en-IN')}</td>
+                    <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(g.totalAmount).toLocaleString('en-IN')}</td>
+                    <td style="color:var(--t3);font-size:12px">${date}</td>
+                    <td><div class="action-btns">
+                        <button class="tbl-btn tbl-btn-approve" onclick="approveGold(${g.id})">✓ Approve</button>
+                        <button class="tbl-btn tbl-btn-reject"  onclick="openReject('gold',${g.id},'Gold #${g.id}')">✗ Reject</button>
+                    </div></td>
+                </tr>`;
+            }).join('');
+        } catch { showMsg('Failed to load gold applications','error'); }
+    }
+
+    /* ── LOAD GOLD REDEEM ── */
+    async function loadGoldRedeem() {
+        try {
+            const res  = await fetch(`${API}/bank/gold/redeem-pending/${bankId}`);
+            const list = await res.json();
+            document.getElementById('cntGoldRedeem').textContent   = list.length;
+            document.getElementById('goldRedeemCount').textContent = list.length;
+            document.getElementById('ovGoldRedeem').textContent    = list.length;
+            const resAll = await fetch(`${API}/gold/all`);
+            const all    = await resAll.json();
+            document.getElementById('ovGoldActive').textContent = all.filter(g => g.status==='ACTIVE').length;
+            const tbody = document.getElementById('goldRedeemTbody');
+            if (!list.length) { tbody.innerHTML = emptyRow(6,'💰','No redeem requests'); return; }
+            tbody.innerHTML = list.map(g => `<tr>
+                <td><span class="chip-id">#${g.id}</span></td>
+                <td style="font-family:var(--font-mono)">User #${g.userId}</td>
+                <td style="font-weight:700;color:#fcd34d">${g.grams}g</td>
+                <td style="font-family:var(--font-mono)">₹${parseFloat(g.pricePerGram).toLocaleString('en-IN')}</td>
+                <td style="font-family:var(--font-mono);font-weight:700;color:var(--t1)">₹${parseFloat(g.totalAmount).toLocaleString('en-IN')}</td>
+                <td><button class="tbl-btn tbl-btn-approve" onclick="approveRedeem(${g.id})">✓ Approve Redeem</button></td>
+            </tr>`).join('');
+        } catch { showMsg('Failed to load redeem requests','error'); }
+    }
+
+    /* ── CHART ── */
+    async function loadTxnsForChart() {
+        try {
+            const res  = await fetch(`${API}/admin/transactions`);
+            const txns = await res.json();
+            document.getElementById('ovTxns').textContent = txns.length;
+            const countByDate = {};
+            txns.forEach(t => {
+                if (!t.date) return;
+                const d = new Date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+                countByDate[d] = (countByDate[d]||0) + 1;
+            });
+            const labels = Object.keys(countByDate).slice(-14);
+            const data   = labels.map(l => countByDate[l]);
+            const ctx    = document.getElementById('txnChart').getContext('2d');
+            if (txnChart) txnChart.destroy();
+            txnChart = new Chart(ctx, {
+                type:'line',
+                data:{ labels, datasets:[{ label:'Transactions', data, borderColor:'#14b8a6', backgroundColor:'rgba(20,184,166,0.08)', borderWidth:2.5, pointBackgroundColor:'#14b8a6', pointBorderColor:'#99f6e4', pointBorderWidth:2, pointRadius:5, pointHoverRadius:7, fill:true, tension:0.4 }] },
+                options:{ responsive:true, maintainAspectRatio:true,
+                    plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'rgba(2,20,20,0.95)', borderColor:'rgba(20,184,166,0.4)', borderWidth:1, titleColor:'#99f6e4', bodyColor:'#dde6f5', callbacks:{ label:c=>` ${c.parsed.y} transactions` } } },
+                    scales:{ x:{ grid:{color:'rgba(20,184,166,0.06)'}, ticks:{color:'#a8bbd4',font:{size:11}} }, y:{ beginAtZero:true, grid:{color:'rgba(20,184,166,0.06)'}, ticks:{color:'#a8bbd4',font:{size:11},stepSize:1} } }
+                }
+            });
+        } catch {}
+    }
+
+    /* ── FD ACTIONS ── */
+    async function approveFD(fdId) {
+        try {
+            const res = await fetch(`${API}/bank/fd/approve/${fdId}/${bankId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            if (res.ok) { loadFDPending(); loadFDActive(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+    }
+
+    async function approveBreak(fdId) {
+        try {
+            const res = await fetch(`${API}/bank/fd/break-approve/${fdId}/${bankId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            if (res.ok) { loadFDBreak(); loadFDActive(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+    }
+
+    function openMature(fdId) {
+        matureFdId = fdId;
+        document.getElementById('matureDesc').textContent = `Are you sure FD #${fdId} has completed its tenure? Principal + interest will be credited to the customer.`;
+        document.getElementById('matureModal').classList.add('show');
+    }
+
+    async function confirmMature() {
+        if (!matureFdId) return;
+        try {
+            const res = await fetch(`${API}/bank/fd/mature/${matureFdId}/${bankId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            closeModal('matureModal');
+            if (res.ok) { loadFDActive(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+        matureFdId = null;
+    }
+
+    /* ── GOLD ACTIONS ── */
+    async function approveGold(goldId) {
+        try {
+            const res = await fetch(`${API}/bank/gold/approve/${goldId}/${bankId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            if (res.ok) { loadGoldPending(); loadGoldRedeem(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+    }
+
+    async function approveRedeem(goldId) {
+        try {
+            const res = await fetch(`${API}/bank/gold/redeem-approve/${goldId}/${bankId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            if (res.ok) { loadGoldRedeem(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+    }
+
+    /* ── REJECT MODAL ── */
+    function openReject(type, id, label) {
+        rejectType = type; rejectId = id;
+        document.getElementById('rejectDesc').textContent = `Enter reason for rejecting ${label}:`;
+        document.getElementById('rejectReason').value = '';
+        document.getElementById('rejectModal').classList.add('show');
+    }
+
+    async function confirmReject() {
+        const reason = document.getElementById('rejectReason').value.trim() || 'Rejected by bank';
+        const url = rejectType === 'fd'
+            ? `${API}/bank/fd/reject/${rejectId}/${bankId}`
+            : `${API}/bank/gold/reject/${rejectId}/${bankId}`;
+        try {
+            const res = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rejectionReason:reason})});
+            const txt = await res.text();
+            showMsg(txt, res.ok?'success':'error');
+            closeModal('rejectModal');
+            if (res.ok) { loadFDPending(); loadGoldPending(); loadNotifications(); }
+        } catch { showMsg('Server error','error'); }
+    }
+
+    /* ── HELPERS ── */
+    function emptyRow(cols, ico, txt) {
+        return `<tr><td colspan="${cols}"><div class="empty"><div class="empty-ico">${ico}</div><div class="empty-txt">${txt}</div></div></td></tr>`;
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function showMsg(text, type) {
+        const el = document.getElementById('msg');
+        el.textContent = text; el.className = `msg ${type} show`;
+        setTimeout(() => el.classList.remove('show'), 4000);
+    }
+    function logout() { localStorage.clear(); location.href = 'loginf.html'; }
+
+    document.addEventListener('click', e => {
+        ['rejectModal','matureModal'].forEach(id => {
+            if (e.target === document.getElementById(id)) closeModal(id);
+        });
+        const bell = document.getElementById('bellBtn');
+        const drop = document.getElementById('notifDropdown');
+        if (bell && drop && !bell.contains(e.target) && !drop.contains(e.target))
+            drop.classList.remove('show');
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Blocked | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family:'DM Sans',system-ui,sans-serif;
+            -webkit-font-smoothing:antialiased;
+            background:radial-gradient(ellipse at top left,#1e1b4b 0%,#0d0b2e 45%,#020617 100%);
+            min-height:100vh; color:#f0f4ff; overflow-x:hidden;
+        }
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                radial-gradient(1px 1px at 15% 20%,rgba(255,255,255,0.5) 0%,transparent 100%),
+                radial-gradient(1px 1px at 78% 9%, rgba(255,255,255,0.4) 0%,transparent 100%),
+                radial-gradient(1px 1px at 48% 62%,rgba(255,255,255,0.3) 0%,transparent 100%),
+                radial-gradient(1px 1px at 90% 44%,rgba(255,255,255,0.4) 0%,transparent 100%);
+        }
+        body::after {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);
+            background-size:52px 52px;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position:fixed; top:0; left:0; right:0; z-index:100;
+            height:62px; padding:0 48px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,6,23,0.6); backdrop-filter:blur(18px);
+            border-bottom:1px solid rgba(148,163,184,0.1);
+        }
+        .nav-brand { display:flex; align-items:center; gap:11px; }
+        .nav-logo {
+            width:36px; height:36px; border-radius:10px;
+            background:linear-gradient(135deg,#6366f1,#8b5cf6);
+            display:flex; align-items:center; justify-content:center;
+            font-size:17px; box-shadow:0 0 20px rgba(99,102,241,0.45);
+        }
+        .nav-name { font-family:'DM Serif Display',serif; font-size:19px; color:#f0f4ff; }
+        .nav-sub  { font-size:10px; color:#475569; text-transform:uppercase; letter-spacing:1px; }
+        .btn-logout {
+            padding:7px 18px; border-radius:9px; background:transparent;
+            border:1px solid rgba(239,68,68,0.3); color:#f87171;
+            font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600;
+            cursor:pointer; transition:all 0.18s;
+        }
+        .btn-logout:hover { background:rgba(239,68,68,0.1); }
+
+        /* ── PAGE ── */
+        .page {
+            position:relative; z-index:1;
+            min-height:100vh;
+            display:flex; align-items:center; justify-content:center;
+            padding:90px 24px 60px;
+        }
+
+        .panel {
+            width:100%; max-width:520px;
+            animation:fadeUp 0.55s cubic-bezier(0.4,0,0.2,1) both;
+        }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ── BLOCKED CARD ── */
+        .blocked-card {
+            background:rgba(15,12,50,0.85);
+            border:1px solid rgba(239,68,68,0.3);
+            border-radius:24px; overflow:hidden;
+            backdrop-filter:blur(24px);
+            box-shadow:0 30px 80px rgba(0,0,0,0.5);
+            position:relative;
+        }
+        .blocked-card::before {
+            content:''; position:absolute; top:0; left:0; right:0; height:3px;
+            background:linear-gradient(90deg,#ef4444,#f97316);
+        }
+
+        /* top section */
+        .blocked-top {
+            padding:36px 32px 28px;
+            text-align:center;
+            border-bottom:1px solid rgba(148,163,184,0.08);
+        }
+        .blocked-icon {
+            width:72px; height:72px; border-radius:22px;
+            background:rgba(239,68,68,0.12);
+            border:1px solid rgba(239,68,68,0.25);
+            display:flex; align-items:center; justify-content:center;
+            font-size:34px; margin:0 auto 18px;
+            animation:pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.2)} 50%{box-shadow:0 0 0 12px rgba(239,68,68,0)} }
+        .blocked-title {
+            font-family:'DM Serif Display',serif;
+            font-size:26px; color:#f0f4ff; margin-bottom:8px;
+        }
+        .blocked-sub { font-size:14px; color:#94a3b8; line-height:1.6; }
+
+        /* reason box */
+        .reason-box {
+            margin:20px 32px 0;
+            padding:14px 18px;
+            background:rgba(239,68,68,0.07);
+            border:1px solid rgba(239,68,68,0.2);
+            border-radius:13px;
+            display:flex; align-items:flex-start; gap:12px;
+        }
+        .reason-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+        .reason-label { font-size:11px; font-weight:700; color:#f87171; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px; }
+        .reason-text  { font-size:13.5px; color:#fca5a5; line-height:1.5; }
+
+        /* ── APPEAL SECTION ── */
+        .appeal-section { padding:28px 32px 32px; }
+
+        .appeal-header { margin-bottom:20px; }
+        .appeal-title { font-size:16px; font-weight:700; color:#f0f4ff; margin-bottom:5px; }
+        .appeal-desc  { font-size:13px; color:#94a3b8; line-height:1.6; }
+
+        /* already submitted state */
+        .appeal-submitted {
+            text-align:center; padding:20px;
+            background:rgba(16,185,129,0.07);
+            border:1px solid rgba(16,185,129,0.2);
+            border-radius:14px; display:none;
+        }
+        .appeal-submitted.show { display:block; }
+        .appeal-submitted-icon { font-size:32px; margin-bottom:10px; }
+        .appeal-submitted-text { font-size:14px; color:#6ee7b7; font-weight:600; margin-bottom:6px; }
+        .appeal-submitted-sub  { font-size:12.5px; color:#94a3b8; }
+
+        /* form */
+        .appeal-form { display:block; }
+        .appeal-form.hide { display:none; }
+
+        .form-grp { margin-bottom:16px; }
+        .form-lbl {
+            display:block; font-size:11px; font-weight:700;
+            color:#8899b4; text-transform:uppercase; letter-spacing:0.8px;
+            margin-bottom:7px;
+        }
+        .form-select, .form-textarea {
+            width:100%; padding:12px 15px;
+            background:rgba(255,255,255,0.05);
+            border:1px solid rgba(148,163,184,0.15);
+            border-radius:11px; color:#f0f4ff;
+            font-family:'DM Sans',sans-serif; font-size:14px;
+            outline:none; transition:border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-select option { background:#0d0b2e; }
+        .form-select:focus, .form-textarea:focus {
+            border-color:rgba(99,102,241,0.5);
+            box-shadow:0 0 0 3px rgba(99,102,241,0.12);
+        }
+        .form-textarea {
+            resize:vertical; min-height:110px; line-height:1.6;
+        }
+        .form-textarea::placeholder { color:rgba(148,163,184,0.4); }
+
+        /* char counter */
+        .char-count { font-size:11px; color:#475569; text-align:right; margin-top:4px; }
+        .char-count.warn { color:#f59e0b; }
+
+        /* submit btn */
+        .btn-submit {
+            width:100%; padding:14px;
+            background:linear-gradient(135deg,#6366f1,#8b5cf6);
+            border:none; border-radius:12px; color:#fff;
+            font-family:'DM Sans',sans-serif; font-size:15px; font-weight:700;
+            cursor:pointer; transition:all 0.22s;
+            box-shadow:0 4px 20px rgba(99,102,241,0.35);
+            margin-top:4px;
+        }
+        .btn-submit:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(99,102,241,0.5); }
+        .btn-submit:disabled { opacity:0.4; cursor:not-allowed; transform:none !important; }
+
+        /* msg */
+        .msg {
+            position:fixed; top:16px; left:50%; transform:translateX(-50%);
+            z-index:500; padding:11px 22px; border-radius:11px;
+            font-size:13px; font-weight:600; display:none;
+            box-shadow:0 8px 32px rgba(0,0,0,0.5); white-space:nowrap;
+        }
+        .msg.show    { display:block; }
+        .msg.success { background:rgba(16,185,129,0.15); color:#6ee7b7; border:1px solid rgba(16,185,129,0.3); }
+        .msg.error   { background:rgba(239,68,68,0.15);  color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+
+        /* footer note */
+        .footer-note {
+            text-align:center; margin-top:20px;
+            font-size:12.5px; color:#475569;
+        }
+        .footer-note a {
+            color:#a5b4fc; text-decoration:none; font-weight:600;
+        }
+        .footer-note a:hover { color:#c7d2fe; }
+    </style>
+</head>
+<body>
+
+<div id="pageMsg" class="msg"></div>
+
+<nav>
+    <div class="nav-brand">
+        <div class="nav-logo">🏦</div>
+        <div>
+            <div class="nav-name">VBS</div>
+            <div class="nav-sub">Virtual Banking System</div>
+        </div>
+    </div>
+    <button class="btn-logout" onclick="logout()">← Back to Login</button>
+</nav>
+
+<div class="page">
+    <div class="panel">
+
+        <div class="blocked-card">
+
+            <!-- Top — blocked info -->
+            <div class="blocked-top">
+                <div class="blocked-icon">🔒</div>
+                <div class="blocked-title">Account Blocked</div>
+                <div class="blocked-sub">Your account has been temporarily suspended.<br>Submit an appeal below and our team will review it.</div>
+            </div>
+
+            <!-- Reason box -->
+            <div class="reason-box" id="reasonBox">
+                <div class="reason-icon">⚠️</div>
+                <div>
+                    <div class="reason-label">Reason for Block</div>
+                    <div class="reason-text" id="reasonText">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Appeal section -->
+            <div class="appeal-section">
+
+                <div class="appeal-header">
+                    <div class="appeal-title">Submit an Appeal</div>
+                    <div class="appeal-desc">Tell us why you think this block should be removed. Our admin team will review your appeal and respond shortly.</div>
+                </div>
+
+                <!-- Already submitted -->
+                <div class="appeal-submitted" id="submittedBox">
+                    <div class="appeal-submitted-icon">📬</div>
+                    <div class="appeal-submitted-text">Appeal Already Submitted!</div>
+                    <div class="appeal-submitted-sub">Your appeal is under review. Please wait for admin response.<br>You will be notified once a decision is made.</div>
+                </div>
+
+                <!-- Appeal form -->
+                <div class="appeal-form" id="appealForm">
+                    <div class="form-grp">
+                        <label class="form-lbl">Reason for Appeal</label>
+                        <select class="form-select" id="appealReason">
+                            <option value="">Select a reason...</option>
+                            <option value="I did not violate any terms">I did not violate any terms</option>
+                            <option value="This block was a mistake">This block was a mistake</option>
+                            <option value="I was travelling and inactive">I was travelling and inactive</option>
+                            <option value="The suspicious activity was authorized by me">The suspicious activity was authorized by me</option>
+                            <option value="I have resolved the issue">I have resolved the issue</option>
+                            <option value="Other">Other — explained below</option>
+                        </select>
+                    </div>
+
+                    <div class="form-grp">
+                        <label class="form-lbl">Additional Details</label>
+                        <textarea class="form-textarea" id="appealMessage"
+                                  placeholder="Explain your situation in detail. The more context you provide, the faster we can resolve this..."
+                                  maxlength="500" oninput="updateCharCount()"></textarea>
+                        <div class="char-count" id="charCount">0 / 500</div>
+                    </div>
+
+                    <button class="btn-submit" id="submitBtn" onclick="submitAppeal()">
+                        📬 Submit Appeal
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="footer-note">
+            Wrong account? <a href="loginf.html" onclick="logout()">Sign in with a different account →</a>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8081';
+    let userId   = null;
+    let username = null;
+
+    async function init() {
+        const params   = new URLSearchParams(window.location.search);
+        username       = params.get('username') || localStorage.getItem('blockedUsername');
+        const reason   = localStorage.getItem('blockReason') || 'No reason provided';
+
+        if (!username) { location.href = 'loginf.html'; return; }
+
+        document.getElementById('reasonText').textContent = reason;
+
+        // get userId from username
+        try {
+            const res  = await fetch(`${API}/user-id/${encodeURIComponent(username)}`);
+            const data = await res.json();
+            userId = data.id;
+            localStorage.setItem('blockedUserId', userId);
+            checkExistingAppeal();
+        } catch {
+            // proceed without userId — appeal will still work with username
+        }
+    }
+
+    /* ── CHECK EXISTING APPEAL ── */
+    async function checkExistingAppeal() {
+        try {
+            const res    = await fetch(`${API}/appeal/user/${userId}`);
+            const appeal = await res.json();
+            if (appeal && appeal.status === 'PENDING') {
+                showSubmitted();
+            }
+        } catch {
+            // no appeal yet — show form
+        }
+    }
+
+    /* ── CHAR COUNT ── */
+    function updateCharCount() {
+        const len = document.getElementById('appealMessage').value.length;
+        const el  = document.getElementById('charCount');
+        el.textContent = `${len} / 500`;
+        el.classList.toggle('warn', len > 400);
+    }
+
+    /* ── SUBMIT APPEAL ── */
+    async function submitAppeal() {
+        const reason  = document.getElementById('appealReason').value;
+        const message = document.getElementById('appealMessage').value.trim();
+
+        if (!reason) { showMsg('Please select a reason for your appeal.', 'error'); return; }
+        if (!message) { showMsg('Please provide additional details.', 'error'); return; }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        try {
+            const res = await fetch(`${API}/appeal/submit`, {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    userId: parseInt(userId),
+                    reason,
+                    message
+                })
+            });
+            const txt = await res.text();
+            if (res.ok) {
+                showMsg('Appeal submitted successfully!', 'success');
+                setTimeout(() => showSubmitted(), 1500);
+            } else {
+                showMsg(txt || 'Failed to submit appeal.', 'error');
+                btn.disabled = false;
+                btn.textContent = '📬 Submit Appeal';
+            }
+        } catch {
+            showMsg('Server error. Please try again.', 'error');
+            btn.disabled = false;
+            btn.textContent = '📬 Submit Appeal';
+        }
+    }
+
+    function showSubmitted() {
+        document.getElementById('appealForm').classList.add('hide');
+        document.getElementById('submittedBox').classList.add('show');
+    }
+
+    function showMsg(text, type) {
+        const el = document.getElementById('pageMsg');
+        el.textContent = text; el.className = `msg ${type} show`;
+        setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function logout() {
+        localStorage.removeItem('blockedUserId');
+        localStorage.removeItem('blockedUsername');
+        localStorage.removeItem('blockReason');
+        location.href = 'loginf.html';
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

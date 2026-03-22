@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed Deposit | VBS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        :root {
+            --indigo:#6366f1; --violet:#8b5cf6; --cyan:#22d3ee;
+            --green:#10b981; --amber:#f59e0b; --red:#ef4444;
+            --t1:#f0f4ff;
+            --t2:#c4cfe4;
+            --t3:#8899b4;
+            --surface:rgba(13,11,46,0.80);
+            --border:rgba(148,163,184,0.12);
+            --border-hi:rgba(99,102,241,0.35);
+        }
+
+        html, body {
+            font-family:'DM Sans',system-ui,sans-serif;
+            -webkit-font-smoothing:antialiased;
+            background:radial-gradient(ellipse at top left,#1e1b4b 0%,#0d0b2e 45%,#020617 100%);
+            min-height:100vh; color:var(--t1); overflow-x:hidden;
+        }
+        body::before {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                radial-gradient(1px 1px at 15% 20%,rgba(255,255,255,0.55) 0%,transparent 100%),
+                radial-gradient(1px 1px at 80% 10%,rgba(255,255,255,0.45) 0%,transparent 100%),
+                radial-gradient(1px 1px at 50% 65%,rgba(255,255,255,0.35) 0%,transparent 100%),
+                radial-gradient(1px 1px at 88% 48%,rgba(255,255,255,0.4)  0%,transparent 100%);
+        }
+        body::after {
+            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),
+                linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px);
+            background-size:52px 52px;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position:sticky; top:0; z-index:100;
+            height:62px; padding:0 40px;
+            display:flex; align-items:center; justify-content:space-between;
+            background:rgba(2,6,23,0.65); backdrop-filter:blur(20px);
+            border-bottom:1px solid var(--border);
+        }
+        .nav-brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+        .nav-logo {
+            width:36px; height:36px; border-radius:10px;
+            background:linear-gradient(135deg,var(--indigo),var(--violet));
+            display:flex; align-items:center; justify-content:center;
+            font-size:17px; animation:glow 3s ease-in-out infinite;
+        }
+        @keyframes glow { 0%,100%{box-shadow:0 0 18px rgba(99,102,241,0.4)} 50%{box-shadow:0 0 34px rgba(99,102,241,0.65)} }
+        .nav-name { font-family:'DM Serif Display',serif; font-size:19px; color:var(--t1); }
+        .nav-sub  { font-size:10px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; }
+        .nav-right { display:flex; align-items:center; gap:10px; }
+        .btn-back {
+            padding:8px 18px; border-radius:9px; background:transparent;
+            border:1px solid var(--border-hi); color:#a5b4fc;
+            font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600;
+            cursor:pointer; text-decoration:none; transition:all 0.2s;
+        }
+        .btn-back:hover { background:rgba(99,102,241,0.1); }
+        .btn-logout {
+            padding:8px 18px; border-radius:9px; background:transparent;
+            border:1px solid rgba(239,68,68,0.3); color:#f87171;
+            font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600;
+            cursor:pointer; transition:all 0.18s;
+        }
+        .btn-logout:hover { background:rgba(239,68,68,0.1); }
+
+        /* ── MSG ── */
+        .msg {
+            position:fixed; top:16px; left:50%; transform:translateX(-50%);
+            z-index:999; padding:12px 24px; border-radius:12px;
+            font-size:13.5px; font-weight:600; display:none;
+            box-shadow:0 8px 32px rgba(0,0,0,0.5); white-space:nowrap;
+        }
+        .msg.show    { display:block; }
+        .msg.success { background:rgba(16,185,129,0.18); color:#6ee7b7; border:1px solid rgba(16,185,129,0.35); }
+        .msg.error   { background:rgba(239,68,68,0.18);  color:#fca5a5; border:1px solid rgba(239,68,68,0.35); }
+
+        /* ── SHELL ── */
+        .shell {
+            position:relative; z-index:1;
+            display:grid;
+            grid-template-columns:250px 1fr;
+            min-height:calc(100vh - 62px);
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            background:rgba(6,4,28,0.88);
+            border-right:1px solid var(--border);
+            backdrop-filter:blur(24px);
+            padding:24px 14px;
+            display:flex; flex-direction:column;
+            position:sticky; top:62px;
+            height:calc(100vh - 62px);
+            overflow-y:auto;
+        }
+        .sidebar::-webkit-scrollbar { width:3px; }
+        .sidebar::-webkit-scrollbar-thumb { background:rgba(245,158,11,0.3); border-radius:2px; }
+
+        /* brand */
+        .sb-brand {
+            text-align:center;
+            padding-bottom:20px; margin-bottom:16px;
+            border-bottom:1px solid var(--border);
+        }
+        .sb-logo {
+            width:54px; height:54px; border-radius:16px;
+            background:linear-gradient(135deg,#f59e0b,#d97706);
+            display:flex; align-items:center; justify-content:center;
+            font-size:26px; margin:0 auto 10px;
+            box-shadow:0 0 24px rgba(245,158,11,0.4);
+        }
+        .sb-title { font-family:'DM Serif Display',serif; font-size:18px; color:var(--t1); }
+        .sb-sub   { font-size:12px; color:var(--t3); margin-top:3px; }
+
+        /* nav items */
+        .sb-nav { display:flex; flex-direction:column; gap:4px; flex:1; }
+
+        .sb-item {
+            display:flex; align-items:center; gap:12px;
+            padding:12px 14px; border-radius:12px;
+            cursor:pointer; transition:all 0.18s;
+            border:1px solid transparent;
+            color:var(--t2); font-size:14px; font-weight:500;
+            user-select:none;
+        }
+        .sb-item:hover { background:rgba(255,255,255,0.06); color:var(--t1); }
+        .sb-item.active {
+            background:rgba(245,158,11,0.14);
+            border-color:rgba(245,158,11,0.3);
+            color:#fcd34d;
+        }
+        .sb-icon {
+            width:34px; height:34px; border-radius:9px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:16px; flex-shrink:0;
+            background:rgba(255,255,255,0.05);
+            transition:background 0.18s;
+        }
+        .sb-item.active .sb-icon { background:rgba(245,158,11,0.18); }
+
+        .sb-divider { height:1px; background:var(--border); margin:10px 0; }
+
+        /* stats box */
+        .sb-stats {
+            margin-top:auto; padding-top:16px;
+            border-top:1px solid var(--border);
+        }
+        .sb-stat {
+            display:flex; justify-content:space-between; align-items:center;
+            padding:9px 12px; border-radius:10px; margin-bottom:4px;
+            background:rgba(245,158,11,0.05);
+            border:1px solid rgba(245,158,11,0.1);
+        }
+        .sb-stat:last-child { margin-bottom:0; }
+        .sb-stat-label { font-size:12.5px; color:var(--t2); }
+        .sb-stat-val   { font-size:13px; font-weight:700; color:#fcd34d; font-family:monospace; }
+
+        /* ── CONTENT ── */
+        .content {
+            padding:36px 40px 60px;
+            overflow-y:auto;
+        }
+
+        .sec { display:none; }
+        .sec.active { display:block; }
+
+        .sec-title { font-family:'DM Serif Display',serif; font-size:30px; color:var(--t1); margin-bottom:6px; }
+        .sec-sub   { font-size:14px; color:var(--t2); margin-bottom:28px; }
+
+        /* ── CARD ── */
+        .card {
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:20px; overflow:hidden;
+            backdrop-filter:blur(16px);
+            margin-bottom:20px;
+        }
+        .card:last-child { margin-bottom:0; }
+        .card-hdr {
+            padding:18px 24px;
+            border-bottom:1px solid var(--border);
+            display:flex; align-items:center; gap:12px;
+        }
+        .card-ico  { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+        .card-ttl  { font-size:15px; font-weight:700; color:var(--t1); }
+        .card-body { padding:24px; }
+
+        /* ── FORM ── */
+        .form-grp { margin-bottom:18px; }
+        .form-lbl {
+            display:block; font-size:11px; font-weight:700; color:var(--t3);
+            text-transform:uppercase; letter-spacing:0.8px; margin-bottom:7px;
+        }
+        .form-inp {
+            width:100%; padding:13px 16px;
+            background:rgba(255,255,255,0.05);
+            border:1px solid rgba(148,163,184,0.18);
+            border-radius:11px; color:var(--t1);
+            font-family:'DM Sans',sans-serif; font-size:15px;
+            outline:none; transition:border-color 0.2s,box-shadow 0.2s;
+        }
+        .form-inp::placeholder { color:rgba(148,163,184,0.45); }
+        .form-inp:focus { border-color:rgba(245,158,11,0.55); box-shadow:0 0 0 3px rgba(245,158,11,0.1); }
+        .form-inp option { background:#0d0b2e; }
+
+        /* chips */
+        .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+        .chip  { padding:6px 16px; border-radius:20px; font-size:12.5px; font-weight:600; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25); color:#fcd34d; }
+
+        /* maturity preview */
+        .mat-box { background:rgba(245,158,11,0.07); border:1px solid rgba(245,158,11,0.22); border-radius:13px; padding:18px 20px; margin-bottom:20px; display:none; }
+        .mat-box.show { display:block; }
+        .mat-ttl { font-size:11px; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:14px; }
+        .mat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(245,158,11,0.1); }
+        .mat-row:last-child { border-bottom:none; padding-top:12px; border-top:1px solid rgba(245,158,11,0.2); margin-top:4px; }
+        .mat-lbl { font-size:13.5px; color:var(--t2); }
+        .mat-val { font-size:14px; font-weight:700; color:var(--t1); font-family:monospace; }
+        .mat-val.big { font-size:18px; color:#6ee7b7; }
+
+        /* submit */
+        .btn-submit {
+            width:100%; padding:15px;
+            background:linear-gradient(135deg,#f59e0b,#d97706);
+            border:none; border-radius:12px; color:#fff;
+            font-family:'DM Sans',sans-serif; font-size:16px; font-weight:700;
+            cursor:pointer; transition:all 0.22s;
+            box-shadow:0 4px 20px rgba(245,158,11,0.35);
+        }
+        .btn-submit:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(245,158,11,0.5); }
+
+        /* ── FD LIST ── */
+        .fd-item {
+            padding:20px 22px; margin-bottom:14px;
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(148,163,184,0.1);
+            border-left:4px solid var(--amber);
+            border-radius:16px; transition:background 0.15s;
+        }
+        .fd-item:hover { background:rgba(255,255,255,0.07); }
+        .fd-item:last-child { margin-bottom:0; }
+        .fd-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+        .fd-ref { font-size:12px; color:var(--t3); font-family:monospace; margin-bottom:4px; }
+        .fd-amt { font-family:'DM Serif Display',serif; font-size:28px; color:var(--t1); }
+        .fd-badge { padding:5px 14px; border-radius:20px; font-size:12px; font-weight:700; }
+        .fd-badge.active  { background:rgba(16,185,129,0.14); color:#6ee7b7; border:1px solid rgba(16,185,129,0.25); }
+        .fd-badge.pending { background:rgba(245,158,11,0.14); color:#fcd34d; border:1px solid rgba(245,158,11,0.25); }
+        .fd-badge.closed  { background:rgba(148,163,184,0.1); color:var(--t3); border:1px solid var(--border); }
+        .fd-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px; }
+        .fd-ml { font-size:11px; color:var(--t3); text-transform:uppercase; letter-spacing:0.7px; margin-bottom:4px; }
+        .fd-mv { font-size:14px; font-weight:600; color:var(--t2); }
+        .fd-mv.green { color:#6ee7b7; }
+        .fd-foot { display:flex; justify-content:flex-end; padding-top:14px; border-top:1px solid rgba(148,163,184,0.07); }
+        .btn-break {
+            padding:9px 20px; border-radius:10px; font-size:13px; font-weight:600;
+            background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25);
+            color:#fca5a5; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all 0.18s;
+        }
+        .btn-break:hover { background:rgba(239,68,68,0.18); border-color:rgba(239,68,68,0.45); color:#f87171; }
+
+        /* ── BENEFITS ── */
+        .ben-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+        .ben-card {
+            padding:24px; border-radius:16px;
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(148,163,184,0.1);
+            transition:all 0.2s;
+        }
+        .ben-card:hover { background:rgba(255,255,255,0.08); border-color:rgba(245,158,11,0.28); transform:translateY(-2px); }
+        .ben-ico  { font-size:28px; margin-bottom:14px; }
+        .ben-ttl  { font-size:15px; font-weight:700; color:var(--t1); margin-bottom:8px; }
+        .ben-desc { font-size:13.5px; color:var(--t2); line-height:1.75; }
+
+        /* ── HOW IT WORKS ── */
+        .hiw-grid { display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+
+        .hiw-step { display:flex; gap:18px; margin-bottom:0; }
+        .hiw-left { display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
+        .hiw-num  {
+            width:46px; height:46px; border-radius:50%; flex-shrink:0;
+            background:linear-gradient(135deg,#f59e0b,#d97706);
+            display:flex; align-items:center; justify-content:center;
+            font-size:15px; font-weight:700; color:#fff;
+            box-shadow:0 0 20px rgba(245,158,11,0.35);
+        }
+        .hiw-line { width:2px; flex:1; min-height:22px; background:rgba(245,158,11,0.2); margin:6px 0; }
+        .hiw-body { padding-bottom:28px; flex:1; }
+        .hiw-ttl  { font-size:15px; font-weight:700; color:var(--t1); margin-bottom:8px; margin-top:10px; }
+        .hiw-desc { font-size:13.5px; color:var(--t2); line-height:1.75; }
+
+        /* calculator */
+        .hiw-calc {
+            background:rgba(245,158,11,0.06);
+            border:1px solid rgba(245,158,11,0.22);
+            border-radius:20px; padding:24px;
+            position:sticky; top:20px;
+        }
+        .hiw-calc-ttl { font-size:17px; font-weight:700; color:var(--t1); margin-bottom:4px; }
+        .hiw-calc-sub { font-size:13px; color:var(--t2); margin-bottom:16px; }
+
+        .hiw-rows { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+        .hiw-row {
+            display:flex; justify-content:space-between; align-items:center;
+            padding:13px 16px; border-radius:12px;
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(148,163,184,0.1);
+            cursor:pointer; transition:all 0.18s;
+        }
+        .hiw-row:hover { background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.3); }
+        .hiw-row-dur  { font-size:14px; font-weight:600; color:var(--t1); }
+        .hiw-row-int  { font-size:12px; color:var(--t3); margin-bottom:3px; text-align:right; }
+        .hiw-row-tot  { font-size:15px; font-weight:700; color:#6ee7b7; font-family:monospace; text-align:right; }
+        .hiw-note { margin-top:14px; font-size:12.5px; color:var(--t3); text-align:center; padding-top:12px; border-top:1px solid rgba(148,163,184,0.08); }
+
+        /* empty */
+        .empty { text-align:center; padding:64px 20px; color:var(--t3); }
+        .empty-ico  { font-size:44px; margin-bottom:16px; opacity:0.5; }
+        .empty-txt  { font-size:14.5px; color:var(--t2); line-height:1.6; }
+
+        /* ── MODAL ── */
+        .modal { position:fixed; inset:0; z-index:999; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.85); backdrop-filter:blur(10px); padding:20px; }
+        .modal.show { display:flex; }
+        .modal-box {
+            background:rgba(12,9,42,0.98); border:1px solid rgba(239,68,68,0.35);
+            border-radius:22px; padding:30px 28px 24px;
+            width:100%; max-width:420px;
+            box-shadow:0 30px 100px rgba(0,0,0,0.8);
+            animation:pop 0.22s ease; position:relative; overflow:hidden;
+        }
+        .modal-box::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,#ef4444,#f87171); }
+        @keyframes pop { from{opacity:0;transform:scale(0.95) translateY(14px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        .modal-ttl  { font-family:'DM Serif Display',serif; font-size:22px; color:var(--t1); margin-bottom:10px; }
+        .modal-desc { font-size:14px; color:var(--t2); line-height:1.65; margin-bottom:22px; }
+        .modal-btns { display:flex; gap:10px; }
+        .btn-cancel { flex:1; padding:12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:10px; color:var(--t2); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+        .btn-cancel:hover { border-color:var(--border-hi); color:var(--t1); }
+        .btn-danger { flex:1; padding:12px; background:linear-gradient(135deg,#ef4444,#f43f5e); border:none; border-radius:10px; color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.2s; }
+        .btn-danger:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(239,68,68,0.4); }
+
+        @media(max-width:900px) {
+            .shell  { grid-template-columns:1fr; }
+            .sidebar { position:relative; height:auto; flex-direction:row; flex-wrap:wrap; padding:12px; }
+            .sb-brand, .sb-divider, .sb-stats { display:none; }
+            .sb-nav { flex-direction:row; flex-wrap:wrap; gap:6px; }
+            .content { padding:20px 16px 40px; }
+            .hiw-grid { grid-template-columns:1fr; }
+            .ben-grid { grid-template-columns:1fr; }
+            nav { padding:0 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="msg" class="msg"></div>
+
+<!-- NAV -->
+<nav>
+    <a class="nav-brand" href="homef.html">
+        <div class="nav-logo">🏦</div>
+        <div><div class="nav-name">VBS</div><div class="nav-sub">Virtual Banking System</div></div>
+    </a>
+    <div class="nav-right">
+        <a class="btn-back" href="dashboardf.html">← Dashboard</a>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <aside class="sidebar">
+
+        <div class="sb-brand">
+            <div class="sb-logo">🏦</div>
+            <div class="sb-title">Fixed Deposit</div>
+            <div class="sb-sub">Guaranteed Returns</div>
+        </div>
+
+        <div class="sb-nav">
+            <div class="sb-item active" id="nav-why"   onclick="nav('why',   this)"><div class="sb-icon">✨</div> Why Fixed Deposit?</div>
+            <div class="sb-item"        id="nav-how"   onclick="nav('how',   this)"><div class="sb-icon">❓</div> How It Works</div>
+            <div class="sb-item"        id="nav-apply" onclick="nav('apply', this)"><div class="sb-icon">➕</div> Apply for FD</div>
+            <div class="sb-item"        id="nav-myFDs" onclick="nav('myFDs', this)"><div class="sb-icon">📋</div> My Fixed Deposits</div>
+        </div>
+
+        <div class="sb-stats">
+            <div class="sb-stat"><span class="sb-stat-label">Active FDs</span>    <span class="sb-stat-val" id="sbCount">0</span></div>
+            <div class="sb-stat"><span class="sb-stat-label">Total Invested</span><span class="sb-stat-val" id="sbTotal">₹0</span></div>
+            <div class="sb-stat"><span class="sb-stat-label">Maturity Value</span><span class="sb-stat-val" id="sbMat">₹0</span></div>
+        </div>
+
+    </aside>
+
+    <!-- ══ CONTENT ══ -->
+    <div class="content">
+
+        <!-- ── 1. WHY FD ── -->
+        <div id="sec-why" class="sec active">
+            <div class="sec-title">Why Fixed Deposit?</div>
+            <div class="sec-sub">Reasons thousands of people trust Fixed Deposits for safe, guaranteed growth</div>
+            <div class="ben-grid">
+                <div class="ben-card"><div class="ben-ico">🔒</div><div class="ben-ttl">100% Safe & Secure</div><div class="ben-desc">Your principal is completely protected. Unlike stocks or mutual funds, there is zero market risk. What you put in is always returned.</div></div>
+                <div class="ben-card"><div class="ben-ico">📈</div><div class="ben-ttl">Guaranteed Returns</div><div class="ben-desc">You earn exactly 7.5% per annum — no fluctuations, no surprises. You know the exact maturity amount before you even invest.</div></div>
+                <div class="ben-card"><div class="ben-ico">⚡</div><div class="ben-ttl">Flexible Tenure</div><div class="ben-desc">Choose from 3, 6, 12, or 24 months based on your goals. Short-term parking or long-term growth — there's an option for everyone.</div></div>
+                <div class="ben-card"><div class="ben-ico">🚪</div><div class="ben-ttl">Break Anytime</div><div class="ben-desc">Need funds urgently? Break your FD at any time. Your principal is always returned even if interest is adjusted for early withdrawal.</div></div>
+                <div class="ben-card"><div class="ben-ico">💡</div><div class="ben-ttl">Perfect for Goals</div><div class="ben-desc">Planning a purchase, vacation, or emergency fund? An FD helps you save with discipline while earning returns on idle money.</div></div>
+                <div class="ben-card"><div class="ben-ico">🏆</div><div class="ben-ttl">Beats Savings Account</div><div class="ben-desc">Savings accounts give 2–3% interest. FD gives 7.5%. For money you won't need immediately, FD is simply the smarter choice.</div></div>
+            </div>
+        </div>
+
+        <!-- ── 2. HOW IT WORKS ── -->
+        <div id="sec-how" class="sec">
+            <div class="sec-title">How Fixed Deposit Works</div>
+            <div class="sec-sub">4 simple steps to grow your money safely</div>
+            <div class="hiw-grid">
+                <!-- steps -->
+                <div>
+                    <div class="hiw-step">
+                        <div class="hiw-left"><div class="hiw-num">01</div><div class="hiw-line"></div></div>
+                        <div class="hiw-body"><div class="hiw-ttl">Choose Amount & Duration</div><div class="hiw-desc">Decide how much to invest (min ₹1,000) and for how long — 3, 6, 12, or 24 months. Use the live calculator on the right to see your exact earnings before committing.</div></div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-left"><div class="hiw-num">02</div><div class="hiw-line"></div></div>
+                        <div class="hiw-body"><div class="hiw-ttl">Amount Gets Locked</div><div class="hiw-desc">Once you apply, the amount is deducted from your balance and locked for the chosen tenure. It appears under "My Fixed Deposits" with your maturity date.</div></div>
+                    </div>
+                    <div class="hiw-step">
+                        <div class="hiw-left"><div class="hiw-num">03</div><div class="hiw-line"></div></div>
+                        <div class="hiw-body"><div class="hiw-ttl">Earn 7.5% Interest p.a.</div><div class="hiw-desc">Simple interest runs on your principal automatically. The longer the tenure, the more you earn. All calculations are transparent with no hidden fees.</div></div>
+                    </div>
+                    <div class="hiw-step" style="margin-bottom:0">
+                        <div class="hiw-left"><div class="hiw-num">04</div></div>
+                        <div class="hiw-body"><div class="hiw-ttl">Receive Principal + Interest</div><div class="hiw-desc">At maturity, your full amount plus all interest is credited back automatically. Need it early? Break anytime — your principal is always safe.</div></div>
+                    </div>
+                </div>
+                <!-- live calculator -->
+                <div class="hiw-calc">
+                    <div class="hiw-calc-ttl">🧮 Live Calculator</div>
+                    <div class="hiw-calc-sub">Type any amount to see your returns instantly</div>
+                    <div class="form-grp">
+                        <label class="form-lbl">Amount (₹)</label>
+                        <input id="hiwAmt" class="form-inp" type="number" min="1000" step="100" placeholder="e.g. ₹10,000" oninput="calcHiw()">
+                    </div>
+                    <div class="hiw-rows">
+                        <div class="hiw-row" onclick="pickDur(3)">
+                            <div class="hiw-row-dur">3 Months</div>
+                            <div><div class="hiw-row-int" id="h3i">Enter amount above</div><div class="hiw-row-tot" id="h3t">—</div></div>
+                        </div>
+                        <div class="hiw-row" onclick="pickDur(6)">
+                            <div class="hiw-row-dur">6 Months</div>
+                            <div><div class="hiw-row-int" id="h6i">Enter amount above</div><div class="hiw-row-tot" id="h6t">—</div></div>
+                        </div>
+                        <div class="hiw-row" onclick="pickDur(12)">
+                            <div class="hiw-row-dur">12 Months</div>
+                            <div><div class="hiw-row-int" id="h12i">Enter amount above</div><div class="hiw-row-tot" id="h12t">—</div></div>
+                        </div>
+                        <div class="hiw-row" onclick="pickDur(24)">
+                            <div class="hiw-row-dur">24 Months</div>
+                            <div><div class="hiw-row-int" id="h24i">Enter amount above</div><div class="hiw-row-tot" id="h24t">—</div></div>
+                        </div>
+                    </div>
+                    <div class="hiw-note">💡 Click a row to pre-fill the Apply form</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 3. APPLY ── -->
+        <div id="sec-apply" class="sec">
+            <div class="sec-title">Apply for Fixed Deposit</div>
+            <div class="sec-sub">Lock your funds and earn 7.5% guaranteed returns per annum</div>
+            <div class="card">
+                <div class="card-hdr">
+                    <div class="card-ico" style="background:rgba(245,158,11,0.14)">🏦</div>
+                    <div class="card-ttl">New Fixed Deposit Application</div>
+                </div>
+                <div class="card-body">
+                    <div class="chips">
+                        <span class="chip">7.5% p.a.</span>
+                        <span class="chip">Min ₹1,000</span>
+                        <span class="chip">Simple Interest</span>
+                        <span class="chip">Break Anytime</span>
+                    </div>
+                    <div class="form-grp">
+                        <label class="form-lbl">Amount (₹)</label>
+                        <input id="fdAmt" class="form-inp" type="number" min="1000" step="100" placeholder="Minimum ₹1,000" oninput="calcMat()">
+                    </div>
+                    <div class="form-grp">
+                        <label class="form-lbl">Duration</label>
+                        <select id="fdDur" class="form-inp" onchange="calcMat()">
+                            <option value="3">3 Months</option>
+                            <option value="6">6 Months</option>
+                            <option value="12" selected>12 Months</option>
+                            <option value="24">24 Months</option>
+                        </select>
+                    </div>
+                    <div class="mat-box" id="matBox">
+                        <div class="mat-ttl">Maturity Breakdown</div>
+                        <div class="mat-row"><span class="mat-lbl">Principal Amount</span><span class="mat-val" id="mP">₹0</span></div>
+                        <div class="mat-row"><span class="mat-lbl">Interest Rate</span><span class="mat-val">7.5% p.a.</span></div>
+                        <div class="mat-row"><span class="mat-lbl">Interest Earned</span><span class="mat-val" style="color:#fcd34d" id="mI">₹0</span></div>
+                        <div class="mat-row"><span class="mat-lbl">You Receive at Maturity</span><span class="mat-val big" id="mT">₹0</span></div>
+                    </div>
+                    <button class="btn-submit" onclick="applyFD()">Apply Fixed Deposit →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── 4. MY FDs ── -->
+        <div id="sec-myFDs" class="sec">
+            <div class="sec-title">My Fixed Deposits</div>
+            <div class="sec-sub">All your active and past fixed deposits</div>
+            <div id="fdList">
+                <div class="empty"><div class="empty-ico">🏦</div><div class="empty-txt">No fixed deposits yet.<br>Click "Apply for FD" to get started!</div></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Break Modal -->
+<div id="breakModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-ttl">⚠️ Break Fixed Deposit?</div>
+        <div class="modal-desc" id="breakDesc">Breaking early may result in reduced interest.</div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeBreak()">Cancel</button>
+            <button class="btn-danger" onclick="doBreak()">Break FD</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'http://localhost:8081';
+    let userId  = null;
+    let breakId = null;
+
+    /* ── INIT ── */
+    function init() {
+        const stored = localStorage.getItem('userId');
+        const params = new URLSearchParams(window.location.search);
+        userId = stored || params.get('id');
+        if (!userId) { location.href = 'loginf.html'; return; }
+        loadFDs();
+    }
+
+    /* ── SIDEBAR NAVIGATION ── */
+    function nav(name, el) {
+        document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.sb-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('sec-' + name).classList.add('active');
+        el.classList.add('active');
+    }
+
+    /* ── MATURITY CALC (apply form) ── */
+    function calcMat() {
+        const amount = parseFloat(document.getElementById('fdAmt').value) || 0;
+        const months = parseInt(document.getElementById('fdDur').value) || 12;
+        const box    = document.getElementById('matBox');
+        if (amount < 1000) { box.classList.remove('show'); return; }
+        const interest = amount * 0.075 * (months / 12);
+        const total    = amount + interest;
+        document.getElementById('mP').textContent = `₹${amount.toLocaleString('en-IN')}`;
+        document.getElementById('mI').textContent = `₹${interest.toFixed(2)}`;
+        document.getElementById('mT').textContent = `₹${total.toLocaleString('en-IN',{minimumFractionDigits:2})}`;
+        box.classList.add('show');
+    }
+
+    /* ── HIW CALCULATOR ── */
+    function calcHiw() {
+        const amount = parseFloat(document.getElementById('hiwAmt').value) || 0;
+        [3, 6, 12, 24].forEach(m => {
+            const interest = amount > 0 ? amount * 0.075 * (m / 12) : 0;
+            const total    = amount + interest;
+            document.getElementById(`h${m}i`).textContent =
+                amount >= 1000 ? `+₹${interest.toFixed(2)} interest` : 'Enter amount above';
+            document.getElementById(`h${m}t`).textContent =
+                amount >= 1000 ? `₹${total.toLocaleString('en-IN',{minimumFractionDigits:2})}` : '—';
+        });
+    }
+
+    /* click row → jump to apply with pre-filled values */
+    function pickDur(months) {
+        const amount = parseFloat(document.getElementById('hiwAmt').value);
+        if (!amount || amount < 1000) { showMsg('Enter at least ₹1,000 first.','error'); return; }
+        nav('apply', document.getElementById('nav-apply'));
+        setTimeout(() => {
+            document.getElementById('fdAmt').value = amount;
+            document.getElementById('fdDur').value = months;
+            calcMat();
+            showMsg(`Pre-filled ₹${amount.toLocaleString('en-IN')} for ${months} months!`, 'success');
+        }, 80);
+    }
+
+    /* ── APPLY FD ── */
+    async function applyFD() {
+        const amount         = parseFloat(document.getElementById('fdAmt').value);
+        const durationMonths = parseInt(document.getElementById('fdDur').value);
+        if (!amount || amount < 1000) { showMsg('Minimum FD amount is ₹1,000.','error'); return; }
+        try {
+            const res = await fetch(`${API}/fd/apply`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ userId:parseInt(userId), amount, durationMonths })
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            if (res.ok) {
+                document.getElementById('fdAmt').value = '';
+                document.getElementById('matBox').classList.remove('show');
+                loadFDs();
+            }
+        } catch { showMsg('Server error. Please try again.','error'); }
+    }
+
+    /* ── LOAD FDs ── */
+    async function loadFDs() {
+        try {
+            const res = await fetch(`${API}/fd/${userId}`);
+            const fds = await res.json();
+            updateStats(fds || []);
+            const el = document.getElementById('fdList');
+            if (!fds || !fds.length) {
+                el.innerHTML = `<div class="empty"><div class="empty-ico">🏦</div><div class="empty-txt">No fixed deposits yet.<br>Click "Apply for FD" to get started!</div></div>`;
+                return;
+            }
+            el.innerHTML = fds.map(fd => {
+                const status   = (fd.status || 'ACTIVE').toLowerCase();
+                const interest = fd.amount * 0.075 * ((fd.durationMonths||12)/12);
+                const matAmt   = (fd.amount + interest).toFixed(2);
+                const matDate  = fd.maturityDate
+                    ? new Date(fd.maturityDate).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+                    : '—';
+                const startDate = fd.createdAt
+                    ? new Date(fd.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+                    : '—';
+                return `<div class="fd-item">
+                    <div class="fd-top">
+                        <div>
+                            <div class="fd-ref">#FD${fd.id||'—'} &nbsp;•&nbsp; Applied ${startDate}</div>
+                            <div class="fd-amt">₹${parseFloat(fd.amount).toLocaleString('en-IN')}</div>
+                        </div>
+                        <span class="fd-badge ${status}">${status.toUpperCase()}</span>
+                    </div>
+                    <div class="fd-meta">
+                        <div><div class="fd-ml">Duration</div><div class="fd-mv">${fd.durationMonths||'—'} months</div></div>
+                        <div><div class="fd-ml">Matures on</div><div class="fd-mv">${matDate}</div></div>
+                        <div><div class="fd-ml">Total at maturity</div><div class="fd-mv green">₹${matAmt}</div></div>
+                    </div>
+                    ${status === 'active' ? `<div class="fd-foot"><button class="btn-break" onclick="openBreak(${fd.id},${fd.amount})">Break FD</button></div>` : ''}
+                </div>`;
+            }).join('');
+        } catch {
+            document.getElementById('fdList').innerHTML =
+                `<div class="empty"><div class="empty-ico">⚠️</div><div class="empty-txt">Failed to load Fixed Deposits</div></div>`;
+        }
+    }
+
+    function updateStats(fds) {
+        const active   = fds.filter(f => (f.status||'ACTIVE').toUpperCase() === 'ACTIVE');
+        const total    = active.reduce((s,f) => s + f.amount, 0);
+        const interest = active.reduce((s,f) => s + f.amount * 0.075 * ((f.durationMonths||12)/12), 0);
+        document.getElementById('sbCount').textContent = active.length;
+        document.getElementById('sbTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
+        document.getElementById('sbMat').textContent   = `₹${(total+interest).toLocaleString('en-IN',{minimumFractionDigits:2})}`;
+    }
+
+    function openBreak(id, amount) {
+        breakId = id;
+        document.getElementById('breakDesc').textContent =
+            `You are about to break FD #${id} of ₹${amount.toLocaleString('en-IN')}. Breaking early may reduce interest earned. This cannot be undone.`;
+        document.getElementById('breakModal').classList.add('show');
+    }
+    function closeBreak() { document.getElementById('breakModal').classList.remove('show'); breakId = null; }
+
+    async function doBreak() {
+        if (!breakId) return;
+        try {
+            const res = await fetch(`${API}/fd/break-request`, {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({ fdId:breakId, userId:parseInt(userId) })
+            });
+            const txt = await res.text();
+            showMsg(txt, res.ok ? 'success' : 'error');
+            closeBreak();
+            if (res.ok) loadFDs();
+        } catch { showMsg('Server error.','error'); }
+    }
+
+    function showMsg(text, type) {
+        const el = document.getElementById('msg');
+        el.textContent = text; el.className = `msg ${type} show`;
+        setTimeout(() => el.classList.remove('show'), 4000);
+    }
+    function logout() { localStorage.clear(); location.href = 'homef.html'; }
+    document.addEventListener('click', e => { if (e.target === document.getElementById('breakModal')) closeBreak(); });
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
